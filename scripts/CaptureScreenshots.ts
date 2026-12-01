@@ -120,7 +120,7 @@ const modal = `[...document.querySelectorAll(".ant-modal")].filter(${visible}).a
 /** The row of a template in the online templates dialog, by the template name on the first line of its first cell. */
 const catalogRow = (name: string) =>
     `[...${modal}.querySelectorAll("tr")].find(r => r.querySelector("td")?.innerText.split("\\n")[0].trim() === ${JSON.stringify(name)})`;
-const modalBox =`${modal}.querySelector(".ant-modal-container, .ant-modal-content")`;
+const modalBox = `${modal}.querySelector(".ant-modal-container, .ant-modal-content")`;
 const drawer = `[...document.querySelectorAll(".ant-drawer-content-wrapper")].filter(${visible}).at(-1)`;
 const openDropdown = `document.querySelector(".ant-select-dropdown:not(.ant-select-dropdown-hidden)")`;
 const searchInput = `document.querySelector('input[aria-label="Search"]')`;
@@ -252,7 +252,7 @@ const sampleImport = [
     { name: "Amber Moray", inventory: 120, starred_inventory: 0 },
     { name: "Kilima Kite", inventory: 1 },
 ];
-const sampleNote ="Caught during rain at the Kilima lake. Placed one in the aquarium.";
+const sampleNote = "Caught during rain at the Kilima lake. Placed one in the aquarium.";
 
 const capture = async (page: Page, appUrl: string, outDir: string, imageFile: string) => {
     const d = createDriver(page, outDir);
