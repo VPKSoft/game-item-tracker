@@ -148,7 +148,7 @@ src/
     Locales/Fi.ts          Finnish texts (typed as Translation)
   Popups/                  AboutPopup.tsx, SettingsPopup.tsx (language)
   Types/LocalizedMessage.ts  LocalizedMessage, LocalizedError, createMessage, formatMessage
-  Context/AntdThemeContext.tsx   Light/dark theme and antd locale at runtime
+  Context/AntdThemeContext.tsx   Light/dark theme, antd locale and app-wide antd defaults (autofill off)
   Utilities/UseLocalStorage.tsx  JSON localStorage helper
   Utilities/Version.ts     App version and name from package.json, SemVer check
   TestSetup.ts             jest-dom, fake-indexeddb, matchMedia/ResizeObserver stubs
