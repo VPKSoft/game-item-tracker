@@ -1,3 +1,4 @@
+import { amountImportMessages } from "../../Domain/AmountImport.ts";
 import { validationMessages } from "../../Domain/Validation.ts";
 import { fileMessages } from "../../Files/FileFormat.ts";
 import { catalogMessages } from "../../Files/OnlineCatalog.ts";
@@ -184,6 +185,38 @@ const en = {
         hiddenDone_other: "{{count}} items hidden.",
         unhiddenDone_one: "{{count}} item shown again.",
         unhiddenDone_other: "{{count}} items shown again.",
+    },
+    amountImport: {
+        button: "Import amounts",
+        buttonTooltip: "Set counters from a JSON file that lists item names and amounts",
+        title: "Import amounts",
+        fileSummary_one: "{{file}}: {{count}} object",
+        fileSummary_other: "{{file}}: {{count}} objects",
+        nameField: "Item name field",
+        nameFieldHelp:
+            "Objects are matched to items by this field, ignoring case. Objects without a matching item are skipped.",
+        numberFields: "Number fields",
+        numberFieldsHelp: "Choose the counters each field sets. A field without counters is not imported.",
+        targets: "Counters for {{field}}",
+        noTargets: "Not imported",
+        noCounters: "This template has no counters that can be set.",
+        apply: "Import",
+        willSet_one: "Sets counter values for {{count}} item ({{values}} in all).",
+        willSet_other: "Sets counter values for {{count}} items ({{values}} in all).",
+        nothingToSet: "Nothing to set: choose counters for the number fields.",
+        matched: "{{matched}} of {{rows}} objects match an item.",
+        capped_one: "{{count}} value is outside 0 and the item's maximum and is set to the nearest allowed value.",
+        capped_other: "{{count}} values are outside 0 and the item's maximum and are set to the nearest allowed value.",
+        ignored_one:
+            "{{count}} value is not set: the counter is read-only, hidden, turned off, fixed, locked or unique for the item, or does not apply to its variant.",
+        ignored_other:
+            "{{count}} values are not set: the counter is read-only, hidden, turned off, fixed, locked or unique for the item, or does not apply to its variant.",
+        withoutName_one: "{{count}} object has no text in the name field and is skipped.",
+        withoutName_other: "{{count}} objects have no text in the name field and are skipped.",
+        unmatched_one: "{{count}} name matches no item and is skipped:",
+        unmatched_other: "{{count}} names match no item and are skipped:",
+        done_one: "Amounts imported for {{count}} item.",
+        done_other: "Amounts imported for {{count}} items.",
     },
     exchange: {
         toggle: "Exchange",
@@ -526,6 +559,7 @@ const en = {
         ...fileMessages,
         ...catalogMessages,
         ...imageMessages,
+        ...amountImportMessages,
     },
 };
 

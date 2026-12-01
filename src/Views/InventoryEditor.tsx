@@ -3,6 +3,7 @@ import {
     faDownload,
     faEye,
     faEyeSlash,
+    faFileImport,
     faListCheck,
     faRightLeft,
     faSquareCheck,
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { styled } from "styled-components";
 import { ItemBrowser } from "../Components/ItemBrowser.tsx";
 import { ItemCard } from "../Components/ItemCard.tsx";
+import { type AmountImportFile, type AmountImportResult, parseAmountImport } from "../Domain/AmountImport.ts";
 import { setCounterForItems } from "../Domain/BulkEdits.ts";
 import { getSaveItem, setCounterValue, setObtained } from "../Domain/Counters.ts";
 import {
@@ -37,13 +39,15 @@ import {
     setGathered,
 } from "../Domain/Materials.ts";
 import { removeSaveItems } from "../Domain/UpgradeSave.ts";
-import { downloadFile, fileNameFor, serialize } from "../Files/FileIo.ts";
+import { downloadFile, fileNameFor, readFileText, serialize } from "../Files/FileIo.ts";
+import { translateMessage } from "../Localization/Messages.ts";
 import type { Save, SaveItem } from "../Schemas/SaveSchema.ts";
 import type { Template } from "../Schemas/TemplateSchema.ts";
 import { getSave, getTemplate, listTemplateVersions, putSave } from "../Storage/Database.ts";
 import { useAutosave } from "../Storage/UseAutosave.ts";
 import type { BaseProps } from "../Types/BaseTypes.ts";
 import { ExchangePanel, type ExchangeUpdate, getStoredGiveSource } from "./ExchangePanel.tsx";
+import { ImportAmountsDialog } from "./ImportAmountsDialog.tsx";
 import { MaterialsPanel } from "./MaterialsPanel.tsx";
 import { SaveItemDrawer } from "./SaveItemDrawer.tsx";
 import { type SetCounterChoice, SetCounterDialog } from "./SetCounterDialog.tsx";
@@ -77,6 +81,8 @@ let InventoryEditor = ({ className, saveId, onOpenLibrary, exchangeEntries, onEx
     const [selected, setSelected] = React.useState<ReadonlySet<string>>(() => new Set());
     const [setCounterOpen, setSetCounterOpen] = React.useState(false);
     const lastSelected = React.useRef<string | null>(null);
+    const importInput = React.useRef<HTMLInputElement>(null);
+    const [amountImport, setAmountImport] = React.useState<{ file: AmountImportFile; name: string } | null>(null);
     const { t } = useTranslation();
     const { message } = App.useApp();
 
@@ -91,6 +97,7 @@ let InventoryEditor = ({ className, saveId, onOpenLibrary, exchangeEntries, onEx
         setSelecting(false);
         setSelected(new Set());
         lastSelected.current = null;
+        setAmountImport(null);
         if (!saveId) {
             return;
         }
@@ -285,6 +292,24 @@ let InventoryEditor = ({ className, saveId, onOpenLibrary, exchangeEntries, onEx
         );
     };
 
+    const readAmountImport = async (file: File | undefined) => {
+        if (!file) {
+            return;
+        }
+        const parsed = parseAmountImport(await readFileText(file));
+        if (parsed.kind === "error") {
+            void message.error(`${file.name}: ${translateMessage(t, parsed)}`);
+            return;
+        }
+        setAmountImport({ file: parsed.file, name: file.name });
+    };
+
+    const applyAmountImport = (result: AmountImportResult) => {
+        setSave(result.save);
+        setAmountImport(null);
+        void message.success(t("amountImport.done", { count: result.changedItems }));
+    };
+
     const exportSave = async (withTemplate: boolean) => {
         if (!save || !template) {
             return;
@@ -477,6 +502,14 @@ let InventoryEditor = ({ className, saveId, onOpenLibrary, exchangeEntries, onEx
                                     </Badge>
                                 </Tooltip>
                             )}
+                            <Tooltip title={t("amountImport.buttonTooltip")}>
+                                <Button
+                                    icon={<FontAwesomeIcon icon={faFileImport} />}
+                                    onClick={() => importInput.current?.click()}
+                                >
+                                    {t("amountImport.button")}
+                                </Button>
+                            </Tooltip>
                             <Space.Compact>
                                 <Button
                                     icon={<FontAwesomeIcon icon={faDownload} />}
@@ -525,6 +558,25 @@ let InventoryEditor = ({ className, saveId, onOpenLibrary, exchangeEntries, onEx
                 onChange={updateItem}
                 onCounterChange={onCounterChange}
                 onObtainedChange={onObtainedChange}
+            />
+            <input
+                ref={importInput}
+                type="file"
+                hidden
+                accept=".json,application/json"
+                data-testid="amount-import-input"
+                onChange={e => {
+                    void readAmountImport(e.target.files?.[0]);
+                    e.target.value = "";
+                }}
+            />
+            <ImportAmountsDialog
+                template={template}
+                save={save}
+                file={amountImport?.file}
+                fileName={amountImport?.name}
+                onCancel={() => setAmountImport(null)}
+                onApply={applyAmountImport}
             />
             <SetCounterDialog
                 open={setCounterOpen}

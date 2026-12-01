@@ -101,6 +101,7 @@ src/
     Materials.ts           Materials list: needed (planned × per item) and gathered amounts
     BulkEdits.ts           setCounterForItems: one counter value for many selected items
     HiddenItems.ts         Items the user hid in a save, the virtual Hidden category
+    AmountImport.ts        Amount import files: parsing, counter targets, suggestions, importAmounts
     Ids.ts                 slugify, uniqueId, newUuid, bumpVersion, compareVersions
     TestFixtures.ts        Shared fixtures for tests
   Storage/
@@ -138,6 +139,7 @@ src/
     MaterialsPanel.tsx     Materials list side panel: needed / gathered per material
     MaterialsEditor.tsx    Materials tab of the template editor
     SetCounterDialog.tsx   Set counter dialog of the inventory selection mode
+    ImportAmountsDialog.tsx  Import amounts dialog: name field, number field -> counter mapping, preview
   Localization/
     I18n.ts                i18next setup, supported languages, stored language, setLanguage
     I18next.d.ts           Type augmentation: translation keys are checked by tsc
@@ -163,6 +165,7 @@ scripts/
   CaptureScreenshots.ts    Node CLI: retakes the user manual screenshots with headless Chrome
 docs/
   PLAN.md                  Design document (implemented)
+  AMOUNT_IMPORT.md         Amount import: requirements, file structure and rules
   USER_MANUAL.md           End-user manual
   TECHNICAL_MANUAL.md      This file
   images/manual/           Screenshots for the user manual (npm run screenshots)
@@ -534,6 +537,19 @@ Requested as: let the user hide specific template items; a hidden item moves to 
 - `setHiddenForItems(template, save, itemIds, hidden)` returns `{ save, changed }` (unknown items are ignored; without changes the same save object is returned). `countHiddenItems(template, save)` counts hidden template items.
 - UI: the `SaveItemDrawer` header has *Hide* / *Unhide* and an info banner while the item is hidden; the selection bar of `InventoryEditor` has *Hide* and *Unhide* for the selected items, which clears the selection because the items leave the grid.
 
+### 5.12 Importing amounts (`AmountImport.ts`)
+
+Requested as: import item amounts from a file holding a JSON array of objects; objects whose item does not exist are skipped; the user assigns each numeric field to counters in a tag box; the template's constraints apply (read-only counters unaffected, amounts above the maximum set to the maximum); `name` is the only required field; numeric fields shown in CamelCase. The requirements and the file structure for users and file producers are in [AMOUNT_IMPORT.md](AMOUNT_IMPORT.md).
+
+- **Not a document format.** The file has no `format` field and is never stored; it only changes counter values of the open save. It is read with `parseAmountImport`, not `parseFileText`, and does not go through the Library import.
+- `parseAmountImport(text)` → `{ kind: "file", file: { rows, textFields, numberFields } }` or a coded error (`amountImportMessages`: invalid JSON, not an array, no objects, no text field, no number field). Non-object array entries are dropped. A field is a text field / number field when at least one object has a string / finite number in it (a field can be both); fields keep the order they first appear in.
+- **Name field.** Decided: the user picks it from the text fields (`defaultNameField`: `name`, else a case-insensitive `name`, else the first text field), because files from other tools often call it `item`, `title` or `Name`. Matching is by item name (`normalizeName`: trimmed, whitespace collapsed, `toLocaleLowerCase`), not by id, because ids are internal to templates. One name may match several items (all are set); a later row with the same name wins.
+- `toCamelCase(field)`: display only (upper camel case); splits at non-letters/digits and lower→upper changes. The raw name stays the key of the mapping and is shown in a tooltip.
+- `getImportTargets(template)`: one `ImportTarget` per editable manual counter (`getBulkCounters`) and variant it applies to (`getBulkVariants`), key `counter@variant` (`counter@_` without variants). The mapping is `Record<field, targetKey[]>`; the dialog disables a target another field already uses.
+- `suggestMapping(template, fields)` pre-fills fields named like a counter key or label (the counter's first variant) or a counter plus a variant key or label in either order, comparing lower-case letters and digits only; each target at most once.
+- `importAmounts(template, save, file, nameField, mapping)` → `AmountImportResult` (`save`, `matchedRows`, `unmatchedNames`, `rowsWithoutName`, `changedItems`, `setValues`, `cappedValues`, `ignoredValues`). It writes through `setCounterValue`, so values are rounded and clamped to `getCounterMax`. A value is *ignored* when the cards would not let the user change it (`canImport`, the same rules as `getTargetVariants` in `BulkEdits.ts`: not editable or not visible for the item through its profile, not applicable to the variant or the item lacks it, unique variant, unmet requirement). Targets are applied with counters without `requires` first, so a row can set *Acquired* and *To craft* together. Without changes the same save object is returned.
+- UI: `InventoryEditor` has an **Import amounts** toolbar button with a hidden file input; parse errors show as a `message.error`. `ImportAmountsDialog` mounts its content per file so the mapping starts from the suggestions, runs `importAmounts` as the preview (so the counts are exactly what *Import* does) and hands the result to `InventoryEditor`, which sets the save (autosaved like any edit).
+
 ## 6. Storage and persistence
 
 IndexedDB database `game-item-tracker`, version 1 (`Database.ts`):
@@ -611,7 +627,7 @@ Note: inside an antd `Form`, file inputs get `display: block`, which overrides t
 | `App.tsx` | Toolbar with `Segmented` view switch, theme switch, About. Persists view and open documents. |
 | `Library.tsx` | Tables of saves and templates; import, export (optionally with template), new save, new template, delete with confirmation; *vX available*, *template missing* and *not exported* tags; a search field for each table (`LibrarySearch.ts`: every word of the query must appear in the save name or its template name, game and version, or in the template name, game and version, ignoring case); opens the online templates dialog. |
 | `OnlineTemplatesDialog.tsx` | Searchable list of the online catalog with Install / Update to vX / Installed per template (section 7.1). |
-| `InventoryEditor.tsx` | Loads a save and its template; autosave; upgrade banner + `UpgradeDialog`; removed-items banner + review dialog (confirmed removal); export; Exchange toggle; selection mode + `SetCounterDialog` (section 5.10). |
+| `InventoryEditor.tsx` | Loads a save and its template; autosave; *Import amounts* (section 5.12); upgrade banner + `UpgradeDialog`; removed-items banner + review dialog (confirmed removal); export; Exchange toggle; selection mode + `SetCounterDialog` (section 5.10). |
 | `MaterialsPanel.tsx` | Materials list side panel (section 5.9): needed and gathered amounts per material, done marks, hide gathered, clear. |
 | `MaterialsEditor.tsx` | Template editor *Materials* tab: add, rename, image, reorder, delete materials. |
 | `ExchangePanel.tsx` | Exchange list side panel next to the grid (an `<aside>` in `InventoryEditor-body`, not an overlay drawer, so the grid reflows to fewer columns; stacked below the grid under 760 px): entries with amounts, quick fill, image options, preview, Copy image and Save PNG (section 9.1). |
@@ -659,7 +675,7 @@ The UI is translated with [i18next](https://www.i18next.com/) and `react-i18next
 - **antd texts** (modal OK/Cancel, empty tables, pagination) follow the language through the `locale` of the `ConfigProvider` in `AntdThemeContext.tsx` (`en_US` / `fi_FI`).
 - **Texts** live in `Locales/En.ts` (reference) and `Locales/Fi.ts`. Keys are grouped by screen (`library.*`, `templateEditor.*`, `counters.*`…) plus `common.*` for shared words. Interpolation uses `{{name}}`; plurals use the `_one` / `_other` suffixes and a `count` option. Rich text uses `<Trans>` with named components (e.g. `<b>` in `counters.help`).
 - **Type safety**: `I18next.d.ts` registers `typeof en` as the resource type, so `t("unknown.key")` fails `tsc`. `Fi.ts` is typed as `Translation` (the English tree with string leaves), so a missing or extra Finnish key fails `tsc` too. `Localization.test.tsx` also checks that both languages use the same `{{placeholders}}`.
-- **Non-UI code** (Domain, Files, Images) does not import i18next; scripts and tests use it without the UI. It returns coded messages instead: `validateTemplate` issues, `parseFileText` errors and `validateImageFile` problems are `LocalizedMessage`s (`code`, `params`, English `message`), and image/clipboard failures throw `LocalizedError`. Each module keeps its English templates in one table (`validationMessages`, `fileMessages`, `imageMessages`), which `En.ts` spreads into `messages.*`. The UI shows them with `translateMessage(t, message)` / `translateError(t, error)`.
+- **Non-UI code** (Domain, Files, Images) does not import i18next; scripts and tests use it without the UI. It returns coded messages instead: `validateTemplate` issues, `parseFileText` errors and `validateImageFile` problems are `LocalizedMessage`s (`code`, `params`, English `message`), and image/clipboard failures throw `LocalizedError`. Each module keeps its English templates in one table (`validationMessages`, `fileMessages`, `imageMessages`, `amountImportMessages`), which `En.ts` spreads into `messages.*`. The UI shows them with `translateMessage(t, message)` / `translateError(t, error)`.
 - **Template and save contents are never translated**: names, labels, tags and descriptions are user data. This includes `template.materialsLabel`, which overrides a translated UI text; the template editor warns about that. The only exception is the *Add common counters* preset, which `commonCounters(labels)` creates with labels in the current UI language. The sort selector translates only its fixed options (`relevance`, `name`, `missing`).
 - Dates in the Library are formatted with `toLocaleString(i18n.language)`.
 - Error texts stored in component state when a document is opened (`InventoryEditor`, `TemplateEditor`) stay in the language that was active then.
@@ -713,13 +729,14 @@ npm run coverage
 | `Domain/TemplateEdits.test.ts` | Edit operations and reference cleanup |
 | `Domain/Browse.test.ts` | Search, sorting, filters, 10k-item performance smoke test |
 | `Domain/LibrarySearch.test.ts` | Library save and template search |
+| `Domain/AmountImport.test.ts` | Amount import file parsing and errors, CamelCase names, targets and suggestions, matching, capping, read-only/profile/unique/requirement rules |
 | `Domain/HiddenItems.test.ts` | Hiding and unhiding, browsing with the Hidden category, schema and upgrades |
 | `Domain/BulkEdits.test.ts` | Setting one counter for many items: variants, clamping, unique, profiles (off, fixed, hidden, inherited, max), requirements, bulk maximum |
 | `Domain/Exchange.test.ts` | Exchange suggestions (variants, unique, counter source), list edits, pruning, tiles, image layout |
 | `Images/RenderExchangeImage.test.ts` | Text wrapping, drawing with a fake 2D context, clipboard write |
 | `Images/Images.test.ts` | Input extraction, size math, quality step-down (canvas mocked) |
 | `Storage/Storage.test.ts` | IndexedDB round trip, file format detection, autosave debounce/flush |
-| `Components/Components.test.tsx` | Stepper, counter rows, unique checkbox, browser, drawers, image dialog, counters editor, upgrade dialog, online templates dialog, exchange toggles and panel (rendering mocked), card selection, Set counter dialog, hiding in the drawer, Hidden category, Library search fields |
+| `Components/Components.test.tsx` | Stepper, counter rows, unique checkbox, browser, drawers, image dialog, counters editor, upgrade dialog, online templates dialog, exchange toggles and panel (rendering mocked), card selection, Set counter dialog, hiding in the drawer, Hidden category, Library search fields, Import amounts dialog |
 | `Localization/Localization.test.tsx` | Same keys and placeholders in every language, English default, stored language, coded message translation, settings dialog |
 | `scripts/PaliaParsers.test.ts` | Parsers on hand-written HTML fixtures (no wiki content) |
 | `Domain/Catalog.test.ts` | Catalog status, search and URLs; catalog and template download with a mocked `fetch` |
@@ -876,6 +893,7 @@ Later changes:
 - Counter profiles: per-category or per-item overrides that hide, turn off, fix or cap counters, first used by the Palia stickers sample (Default stickers without counters; Premium and Other stickers owned once).
 - Localization: i18next with English and Finnish, chosen in a new Settings dialog and always defaulting to English. Domain messages became coded (`LocalizedMessage`) so the UI can translate them without making the domain depend on i18next.
 - Hidden items: the user hides items in a save; they move to a virtual *Hidden* category and return to their own category when unhidden (section 5.11).
+- Amount import: counters of a save set from a JSON array of `{ name, …numbers }` objects, with a dialog that maps number fields to counters (section 5.12, [AMOUNT_IMPORT.md](AMOUNT_IMPORT.md)).
 
 ## 16. Known limitations
 

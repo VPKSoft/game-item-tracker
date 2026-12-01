@@ -179,6 +179,41 @@ const fi: Translation = {
         unhiddenDone_one: "{{count}} esine palautettu näkyviin.",
         unhiddenDone_other: "{{count}} esinettä palautettu näkyviin.",
     },
+    amountImport: {
+        button: "Tuo määrät",
+        buttonTooltip: "Aseta laskurit JSON-tiedostosta, jossa on esineiden nimet ja määrät",
+        title: "Tuo määrät",
+        fileSummary_one: "{{file}}: {{count}} objekti",
+        fileSummary_other: "{{file}}: {{count}} objektia",
+        nameField: "Esineen nimen kenttä",
+        nameFieldHelp:
+            "Objektit yhdistetään esineisiin tämän kentän perusteella kirjainkoosta välittämättä. Objektit, joille ei löydy esinettä, ohitetaan.",
+        numberFields: "Numerokentät",
+        numberFieldsHelp:
+            "Valitse laskurit, jotka kukin kenttä asettaa. Kenttää, jolle ei ole valittu laskureita, ei tuoda.",
+        targets: "Laskurit kentälle {{field}}",
+        noTargets: "Ei tuoda",
+        noCounters: "Tässä mallissa ei ole asetettavia laskureita.",
+        apply: "Tuo",
+        willSet_one: "Asettaa laskurien arvoja {{count}} esineelle (yhteensä {{values}}).",
+        willSet_other: "Asettaa laskurien arvoja {{count}} esineelle (yhteensä {{values}}).",
+        nothingToSet: "Ei asetettavaa: valitse laskurit numerokentille.",
+        matched: "{{matched}}/{{rows}} objektia vastaa esinettä.",
+        capped_one:
+            "{{count}} arvo on välin 0 – esineen enimmäisarvo ulkopuolella, ja se asetetaan lähimpään sallittuun arvoon.",
+        capped_other:
+            "{{count}} arvoa on välin 0 – esineen enimmäisarvo ulkopuolella, ja ne asetetaan lähimpään sallittuun arvoon.",
+        ignored_one:
+            "{{count}} arvo jätetään asettamatta: laskuri on esineelle vain luku, piilotettu, pois käytöstä, kiinteä, lukittu tai uniikki, tai se ei koske esineen muunnelmaa.",
+        ignored_other:
+            "{{count}} arvoa ei aseteta: laskuri on esineelle vain luku, piilotettu, pois käytöstä, kiinteä, lukittu tai uniikki, tai se ei koske esineen muunnelmaa.",
+        withoutName_one: "{{count}} objektin nimikentässä ei ole tekstiä, joten se ohitetaan.",
+        withoutName_other: "{{count}} objektin nimikentässä ei ole tekstiä, joten ne ohitetaan.",
+        unmatched_one: "{{count}} nimi ei vastaa yhtään esinettä, joten se ohitetaan:",
+        unmatched_other: "{{count}} nimeä ei vastaa yhtään esinettä, joten ne ohitetaan:",
+        done_one: "Määrät tuotu {{count}} esineelle.",
+        done_other: "Määrät tuotu {{count}} esineelle.",
+    },
     exchange: {
         toggle: "Vaihto",
         toggleTooltip: "Valitse annettavat ja haettavat esineet ja jaa ne kuvana",
@@ -580,6 +615,11 @@ const fi: Translation = {
             "Verkon mallipohjaluettelo on tuntemattomassa muodossa. Lataa sovellus uudelleen saadaksesi uusimman version.",
         onlineTemplateUnavailable: "Mallipohjaa ei voitu ladata ({{details}}).",
         onlineTemplateMismatch: "Ladattu tiedosto ei ole {{name}} v{{version}}. Yritä myöhemmin uudelleen.",
+        amountImportInvalidJson: "Tiedosto ei ole kelvollista JSONia.",
+        amountImportNotArray: "Tiedostossa on oltava JSON-taulukko objekteja.",
+        amountImportNoRows: "Taulukossa ei ole objekteja.",
+        amountImportNoTextField: "Objekteissa ei ole tekstikenttää, jolla esineiden nimet voisi yhdistää.",
+        amountImportNoNumberField: "Objekteissa ei ole tuotavia numerokenttiä.",
     },
 };
 
