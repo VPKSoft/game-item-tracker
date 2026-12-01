@@ -38,3 +38,36 @@ body {
 h1 {
   text-align: center;
 }
+/*
+ * Dialogs: the body scrolls inside the dialog, so in a small window the title and the buttons stay visible and the
+ * page behind does not scroll. Antd places a dialog 100px from the top with 24px below it, or centered.
+ */
+.ant-modal .ant-modal-container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 124px);
+  max-height: calc(100dvh - 124px);
+}
+
+.ant-modal-centered .ant-modal .ant-modal-container {
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+.ant-modal .ant-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* In a short window, a dialog that is not centered starts near the top to leave more room for its body. */
+@media (max-height: 600px) {
+  .ant-modal-wrap:not(.ant-modal-centered) .ant-modal {
+    top: 16px;
+  }
+
+  .ant-modal .ant-modal-container {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+  }
+}

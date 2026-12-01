@@ -16,8 +16,11 @@ type Props = {
     onInstalled: () => void;
 };
 
-/** The list's height: the viewport minus the dialog's margins, header, hint, search box, table header and footer. */
-const tableHeight = "calc(100vh - 360px)";
+/**
+ * The list's height: the viewport minus the dialog's margins, header, hint, search box, table header and footer, but
+ * at least a few rows; in a shorter window the dialog body scrolls instead.
+ */
+const tableHeight = "max(160px, calc(100vh - 360px))";
 
 const entryKey = (entry: CatalogEntry) => `${entry.templateId}@${entry.version}`;
 

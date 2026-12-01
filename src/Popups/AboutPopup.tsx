@@ -56,6 +56,7 @@ let AboutPopup = ({
             onCancel={onClose}
             centered
             footer={null}
+            styles={{ body: { display: "flex", flexDirection: "column" } }}
         >
             <div className={classNames(AboutPopup.name, className)}>
                 <div className="Popup-versionText">{t("about.version", { appName, version: appVersion })}</div>
@@ -112,7 +113,8 @@ SOFTWARE."
 AboutPopup = styled(AboutPopup)`
     display: flex;
     flex-direction: column;
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
     max-height: 500px;
     .Popup-versionText {
         font-weight: bolder;
@@ -123,6 +125,8 @@ AboutPopup = styled(AboutPopup)`
         margin-bottom: 10px;
     }
     .Popup-licenseContent {
+        flex: 1 1 auto;
+        min-height: 60px;
         white-space: pre-wrap;
         overflow: auto;
         font-family: monospace;
@@ -138,6 +142,7 @@ AboutPopup = styled(AboutPopup)`
         justify-content: flex-end;
     }
     .LogoImages {
+        flex: none;
         display: flex;
         flex-direction: row;
         height: 100px;
