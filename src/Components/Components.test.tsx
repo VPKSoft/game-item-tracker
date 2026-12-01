@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { App as AntdApp } from "antd";
 import * as React from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { getSaveItem, setCounterValue } from "../Domain/Counters.ts";
+import { parseAmountImport } from "../Domain/AmountImport.ts";
+import { getCounterValue, getSaveItem, setCounterValue } from "../Domain/Counters.ts";
 import { createSave } from "../Domain/CreateSave.ts";
 import type { ExchangeEntry } from "../Domain/Exchange.ts";
 import { fishTemplate } from "../Domain/TestFixtures.ts";
@@ -16,6 +17,7 @@ import type { Template } from "../Schemas/TemplateSchema.ts";
 import { getTemplate, putSave, putTemplate } from "../Storage/Database.ts";
 import { CountersEditor } from "../Views/CountersEditor.tsx";
 import { ExchangePanel } from "../Views/ExchangePanel.tsx";
+import { ImportAmountsDialog } from "../Views/ImportAmountsDialog.tsx";
 import { Library } from "../Views/Library.tsx";
 import { MaterialsPanel } from "../Views/MaterialsPanel.tsx";
 import { OnlineTemplatesDialog } from "../Views/OnlineTemplatesDialog.tsx";
@@ -991,5 +993,53 @@ describe("selection and Set counter", () => {
         await userEvent.click(await screen.findByTitle("Placed"));
         expect(await screen.findByText("Sets Placed to 0 for 1 item.")).toBeInTheDocument();
         expect(screen.getByText(/1 selected item is skipped/)).toBeInTheDocument();
+    });
+});
+
+describe("ImportAmountsDialog", () => {
+    it("shows number fields in CamelCase, suggests counters, previews and imports", async () => {
+        const t = fishTemplate();
+        const parsed = parseAmountImport(
+            JSON.stringify([
+                { name: "Bass", inventory: 3, tradeable_amount: 200 },
+                { name: "Shark", inventory: 1 },
+            ])
+        );
+        if (parsed.kind !== "file") {
+            throw new Error(parsed.message);
+        }
+        const onApply = vi.fn();
+        render(
+            <AntdApp>
+                <ImportAmountsDialog
+                    template={t}
+                    save={createSave(t, "S")}
+                    file={parsed.file}
+                    fileName="amounts.json"
+                    onCancel={() => undefined}
+                    onApply={onApply}
+                />
+            </AntdApp>
+        );
+        expect(await screen.findByText("amounts.json: 2 objects")).toBeInTheDocument();
+        expect(screen.getByText("Inventory")).toBeInTheDocument();
+        expect(screen.getByText("TradeableAmount")).toBeInTheDocument();
+        // "inventory" is suggested for the normal variant; "tradeable_amount" matches no counter.
+        expect(screen.getByText("Inventory (Normal)")).toBeInTheDocument();
+        expect(screen.getByText("Sets counter values for 1 item (1 in all).")).toBeInTheDocument();
+        expect(screen.getByText("1 of 2 objects match an item.")).toBeInTheDocument();
+        expect(screen.getByText(/1 name matches no item/)).toBeInTheDocument();
+        expect(screen.getByText("Shark")).toBeInTheDocument();
+
+        await userEvent.click(screen.getByLabelText("Counters for TradeableAmount"));
+        await userEvent.click(await screen.findByTitle("Tradeable (Normal)"));
+        expect(await screen.findByText("Sets counter values for 1 item (2 in all).")).toBeInTheDocument();
+        expect(screen.getByText(/1 value is outside 0 and the item's maximum/)).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "Import" }));
+        const result = onApply.mock.calls[0][0];
+        const bass = t.items[0];
+        expect(getCounterValue(t, getSaveItem(result.save, "bass"), "normal", "inventory", bass)).toBe(3);
+        expect(getCounterValue(t, getSaveItem(result.save, "bass"), "normal", "tradeable", bass)).toBe(99);
     });
 });

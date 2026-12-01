@@ -234,6 +234,25 @@ A hidden item leaves its own category and *All categories*, and is listed only i
 
 Hiding is part of your save, not of the template: it is kept in exported save files and when the template is upgraded, and other saves of the same template are not affected. Hidden items still count in the materials list.
 
+### 5.9 Importing amounts from a file
+
+If you keep your amounts somewhere else, for example in a spreadsheet or another tracker, you can bring them into a save from a JSON file that lists items by name:
+
+```json
+[
+    { "name": "Bass", "amount": 3, "starred": 1 },
+    { "name": "Ancient Koi", "amount": 2 }
+]
+```
+
+1. Open the save and click **Import amounts** in the toolbar, then pick the file.
+2. Check **Item name field**: the text field that holds the item names (`name` by default). Objects whose name matches no item are skipped; the dialog lists their names.
+3. For each number field (shown in CamelCase, e.g. `starred_amount` as **StarredAmount**), choose the counters it sets in its box. One field can set several counters, for example both *Inventory* and *Target*. In a template with variants the counters are listed per variant, e.g. *Inventory (Starred)*. Fields named like a counter are filled in for you; leave a box empty to skip that field.
+4. Read the preview: how many items change, values lowered to an item's maximum, and values that are not set because the counter is read-only, hidden, turned off, locked or unique for the item.
+5. Click **Import**.
+
+The import follows the template like the steppers on the cards: read-only counters do not change, an amount above an item's maximum is set to the maximum, and negative amounts become 0. Only counters change; notes, tags and obtained marks stay as they are. The import cannot be undone automatically, so export the save first if you want a copy. The full file format and rules are in [AMOUNT_IMPORT.md](AMOUNT_IMPORT.md).
+
 ## 6. Finding items: categories, search, sorting and filters
 
 The same toolbar is used in the Inventory and Templates views. The item count on the right shows *visible / total*.
@@ -456,6 +475,7 @@ Upgrades only go forward.
 |---|---|
 | Change a counter by 10 | Shift-click **+** or **−** |
 | Set one counter for many items | **Select** → click or shift-click cards, or **Select shown** → **Set counter…** |
+| Bring amounts from a spreadsheet or another tracker | Save them as a JSON array of `{ "name": …, "amount": … }` objects → **Import amounts** |
 | Hide items you don't collect | **Hide** in the item drawer, or **Select** → **Hide**; find them again under **Hidden** |
 | Type an amount | Click the number on the stepper |
 | Paste an item image | Ctrl+V in the template item drawer |
