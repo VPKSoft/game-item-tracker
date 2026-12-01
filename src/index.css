@@ -71,3 +71,43 @@ h1 {
     max-height: calc(100dvh - 32px);
   }
 }
+
+/*
+ * Scrollbars in the antd primary colors: a thin thumb in the light primary color (colorPrimaryBorder) that turns
+ * primary blue on hover, without a track. AntdThemeContext sets the two variables from the current theme's tokens.
+ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--scrollbar-thumb, #91caff);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover, #1677ff);
+}
+
+/* Antd tables set scrollbar-color, which turns the rules above off in Chromium; reset it so tables match. */
+body .ant-table-wrapper .ant-table {
+  scrollbar-color: auto;
+}
+
+/* Firefox has no ::-webkit-scrollbar: a thin scrollbar in the same color. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb, #91caff) transparent;
+  }
+
+  body .ant-table-wrapper .ant-table {
+    scrollbar-color: var(--scrollbar-thumb, #91caff) transparent;
+  }
+}
