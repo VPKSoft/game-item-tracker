@@ -77,6 +77,12 @@ const AntdThemeProvider = ({ children }: Props) => {
             theme={{
                 algorithm: antdTheme === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm,
             }}
+            // No field in the app holds credentials or personal data. Turn autofill off so password managers
+            // and the browser leave them alone: the Select search input defaults to "new-password", which
+            // makes password managers such as Bitwarden show their inline menu on it.
+            select={{ autoComplete: "off" }}
+            input={{ autoComplete: "off" }}
+            textArea={{ autoComplete: "off" }}
         >
             <ThemeContext.Provider value={{ setTheme, updateBackground, antdTheme }}>{children}</ThemeContext.Provider>
         </ConfigProvider>
