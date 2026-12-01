@@ -248,6 +248,9 @@ If you keep your amounts somewhere else, for example in a spreadsheet or another
 1. Open the save and click **Import amounts** in the toolbar, then pick the file.
 2. Check **Item name field**: the text field that holds the item names (`name` by default). Objects whose name matches no item are skipped; the dialog lists their names.
 3. For each number field (shown in CamelCase, e.g. `starred_amount` as **StarredAmount**), choose the counters it sets in its box. One field can set several counters, for example both *Inventory* and *Target*. In a template with variants the counters are listed per variant, e.g. *Inventory (Starred)*. Fields named like a counter are filled in for you; leave a box empty to skip that field.
+
+   ![Import amounts dialog: the number fields of the file mapped to counters, with a preview of what the import does](images/manual/32-import-amounts.png)
+
 4. Read the preview: how many items change, values lowered to an item's maximum, and values that are not set because the counter is read-only, hidden, turned off, locked or unique for the item.
 5. Click **Import**.
 
