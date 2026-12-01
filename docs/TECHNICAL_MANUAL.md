@@ -644,6 +644,7 @@ Conventions:
 - Components are declared as `let X = (props) => …; X = styled(X)\`…\`; export { X };` and take `BaseProps` (`className`).
 - Notifications and confirmations use `App.useApp()` (`message`, `modal`) from antd.
 - Dialogs (`Modal`) never make the page scroll: global rules in `index.css` cap the dialog at the window height and scroll `.ant-modal-body`, so the title and buttons stay visible; under 600 px of height, non-centered dialogs start 16 px from the top. A list that scrolls on its own inside a dialog needs a minimum height (e.g. `max(160px, calc(100vh - 360px))` in `OnlineTemplatesDialog`), or it shrinks to nothing in a small window.
+- Scrollbars are styled globally in `index.css`: an 8 px rounded thumb without a track (`::-webkit-scrollbar`; Firefox gets `scrollbar-width: thin` and `scrollbar-color`). `updateBackground` in `AntdThemeContext.tsx` sets its colors from the theme tokens as `--scrollbar-thumb` / `--scrollbar-thumb-hover` on `<html>`: `colorPrimaryBorder` / `colorPrimary` in light mode, `colorPrimaryActive` / `colorPrimaryHover` in dark mode (the dark `colorPrimaryBorder` equals the page background). Antd tables set `scrollbar-color`, which disables `::-webkit-scrollbar` in Chromium, so `index.css` resets it for `.ant-table`.
 - Cards stop click propagation in counter areas so a counter click doesn't open the drawer.
 - Every user-visible text, including `aria-label`s, placeholders and tooltips, comes from `t()` (see 9.2).
 
