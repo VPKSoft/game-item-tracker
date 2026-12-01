@@ -117,7 +117,10 @@ const byText = (text: string, scope = "document", index = 0) => `(() => {
     return all[${index}];
 })()`;
 const modal = `[...document.querySelectorAll(".ant-modal")].filter(${visible}).at(-1)`;
-const modalBox = `${modal}.querySelector(".ant-modal-container, .ant-modal-content")`;
+/** The row of a template in the online templates dialog, by the template name on the first line of its first cell. */
+const catalogRow = (name: string) =>
+    `[...${modal}.querySelectorAll("tr")].find(r => r.querySelector("td")?.innerText.split("\\n")[0].trim() === ${JSON.stringify(name)})`;
+const modalBox =`${modal}.querySelector(".ant-modal-container, .ant-modal-content")`;
 const drawer = `[...document.querySelectorAll(".ant-drawer-content-wrapper")].filter(${visible}).at(-1)`;
 const openDropdown = `document.querySelector(".ant-select-dropdown:not(.ant-select-dropdown-hidden)")`;
 const searchInput = `document.querySelector('input[aria-label="Search"]')`;
@@ -242,7 +245,14 @@ const sampleAmounts: Record<string, [number, number]> = {
     "Ancient Fish": [2, 1],
     "Ancient Koi": [1, 2],
 };
-const sampleNote = "Caught during rain at the Kilima lake. Placed one in the aquarium.";
+/** The amount import file shown in the Import amounts dialog; the last name matches no fish. */
+const sampleImport = [
+    { name: "Albino Eel", inventory: 3, starred_inventory: 1, tradeable: 2 },
+    { name: "alligator gar", inventory: 5 },
+    { name: "Amber Moray", inventory: 120, starred_inventory: 0 },
+    { name: "Kilima Kite", inventory: 1 },
+];
+const sampleNote ="Caught during rain at the Kilima lake. Placed one in the aquarium.";
 
 const capture = async (page: Page, appUrl: string, outDir: string, imageFile: string) => {
     const d = createDriver(page, outDir);
@@ -273,13 +283,15 @@ const capture = async (page: Page, appUrl: string, outDir: string, imageFile: st
     await d.waitFor(`${modal}.innerText.includes("Palia – Plushies")`, "the online catalog");
     await sleep(600);
     await d.shot("29-online-templates.png");
-    await d.clickText("Install", modal, 0);
-    await d.waitFor(`${modal}.innerText.includes("Installed")`, "the first install");
-    await d.clickText("Install", modal, 0);
-    await d.waitFor(
-        `[...${modal}.querySelectorAll("button")].filter(b => b.textContent.trim() === "Installed").length === 2`,
-        "the second install"
-    );
+    // Install the templates the manual uses by name: the catalog is sorted by name and has many more.
+    for (const name of ["Palia – Fish", "Palia – Plushies"]) {
+        const row = catalogRow(name);
+        await page.evaluate(`(() => { (${row}).scrollIntoView({ block: "center" }); return true; })()`);
+        await sleep(300);
+        await d.clickText("Install", row);
+        await d.waitFor(`${row}.innerText.includes("Installed")`, `the install of ${name}`);
+    }
+    await page.evaluate(`(() => { ${modal}.querySelector(".ant-table-body").scrollTop = 0; return true; })()`);
     await d.clickText("Close", modal);
     await d.waitFor(`!${modal}`, "the dialog to close");
     await sleep(500);
@@ -398,6 +410,22 @@ const capture = async (page: Page, appUrl: string, outDir: string, imageFile: st
         `[...document.querySelectorAll(".InventoryEditor button")].find(b => b.textContent.trim() === "Exchange")`
     );
     await sleep(600);
+
+    // Import amounts: a file given to the hidden file input, the mapping dialog, then Cancel (nothing changes).
+    await page.evaluate(`(() => {
+        const rows = ${JSON.stringify(sampleImport)};
+        const input = document.querySelector('[data-testid="amount-import-input"]');
+        const files = new DataTransfer();
+        files.items.add(new File([JSON.stringify(rows, null, 4)], "fish-amounts.json", { type: "application/json" }));
+        input.files = files.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return true;
+    })()`);
+    await d.waitFor(`${modal}?.innerText.includes("Item name field")`, "the import amounts dialog");
+    await sleep(600);
+    await d.shot("32-import-amounts.png", modalBox);
+    await d.clickText("Cancel", modal);
+    await d.waitFor(`!${modal}`, "the dialog to close");
 
     await d.view("Library");
     await d.waitFor(`document.body.innerText.includes("My Palia Fish")`, "the library with the save");

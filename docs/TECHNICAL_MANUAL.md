@@ -848,9 +848,9 @@ npm run screenshots
 
 `scripts/CaptureScreenshots.ts` starts the Vite dev server through its API and launches headless Chrome or Edge with a throwaway profile. It drives the app through the Chrome DevTools protocol at 1400 × 860:
 
-1. Installs the Palia templates from the online catalog.
+1. Installs the Palia *Fish* and *Plushies* templates from the online catalog, found by name (the catalog lists more templates, in name order).
 2. Creates the "My Palia Fish" save and writes sample amounts and a note. It writes them through `/src/Storage/Database.ts`, which the dev server serves to the page.
-3. Captures every screenshot the manual uses, `01-…` to `31-…` (`31-exchange-image.png` is the generated exchange PNG itself, read from the panel's preview). Dialogs, item cards and the save drawer are cropped to the element.
+3. Captures every screenshot the manual uses, `01-…` to `32-…` (`31-exchange-image.png` is the generated exchange PNG itself, read from the panel's preview; `32-import-amounts.png` gives the hidden file input a sample amount file built in the page). Dialogs, item cards and the save drawer are cropped to the element.
 
 It needs a network connection. When the browser is not found, set `CHROME_PATH` or pass `--chrome <path>`. Other options are `--out <dir>`, `--port <debugging port>` and `--image <file>` (the sample image for the image dialog; default `public/app-icon.png`).
 
