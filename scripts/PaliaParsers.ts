@@ -711,7 +711,9 @@ const parseBundleTables = (html: string, base = paliaWikiBase): BundleRow[] => {
                 .filter(t => t.length > 0)
                 .join("\n");
             const images = box.querySelectorAll("img");
-            const isStarIcon = (img: HTMLElement) => img.getAttribute("alt") === "SQ.png";
+            // palia.wiki.gg gave the star quality icon alt="SQ.png"; paliawiki.org gives it no alt, only the file name.
+            const isStarIcon = (img: HTMLElement) =>
+                img.getAttribute("alt") === "SQ.png" || /\/SQ\.png(?:[/?]|$)/.test(img.getAttribute("src") ?? "");
             rows.push({
                 name,
                 vault,
