@@ -10,6 +10,9 @@ import type {
 } from "../src/Schemas/TemplateSchema.ts";
 import { templateFormat, templateSchemaVersion } from "../src/Schemas/TemplateSchema.ts";
 
+/** The Palia Wiki, the source of the sample templates (it moved here from palia.wiki.gg in December 2026). */
+const paliaWikiBase = "https://paliawiki.org";
+
 /** The rarity names of Palia, mapped to the 1–5 attribute scale. */
 const rarityLevels = [
     { value: 1, label: "Common", color: "default" },
@@ -147,15 +150,22 @@ const cleanText = (element: HTMLElement | undefined) => {
         .join("\n");
 };
 
-/** Converts a MediaWiki thumbnail path into the absolute URL of the original file. */
+/**
+ * Converts a MediaWiki thumbnail URL into the absolute URL of the original file. The source can be relative to the
+ * wiki (`/images/thumb/Eel.png/65px-Eel.png`) or absolute on a CDN
+ * (`https://wikis.cdn.nucleus.bot/paliawiki.org/thumb/Eel.png/65px-Eel.png`); the original is the thumbnail's folder
+ * without the `thumb/` segment (`/images/Eel.png`, `…/paliawiki.org/Eel.png`).
+ */
 const fullImageUrl = (src: string | undefined, base: string) => {
     if (!src) {
         return undefined;
     }
-    const path = src.split("?")[0];
-    const thumb = path.match(/^\/images\/thumb\/(.+?)\/\d+px-[^/]+$/);
-    const original = thumb ? `/images/${thumb[1]}` : path;
-    return new URL(original, base).toString();
+    const url = new URL(src.split("?")[0], base);
+    const thumb = url.pathname.match(/^(.*\/)thumb\/(.+?)\/\d+px-[^/]+$/);
+    if (thumb) {
+        url.pathname = `${thumb[1]}${thumb[2]}`;
+    }
+    return url.toString();
 };
 
 const timeWords = ["Morning", "Day", "Evening", "Night"];
@@ -202,7 +212,7 @@ const headerTexts = (table: HTMLElement) =>
         .map(th => th.textContent.trim()) ?? [];
 
 /** Parses the "List of Fish" table (the paliatable with a Name/Description/Rarity/Location header). */
-const parseFishTable = (html: string, base = "https://palia.wiki.gg"): FishRow[] => {
+const parseFishTable = (html: string, base = paliaWikiBase): FishRow[] => {
     const root = parse(html);
     const table = root.querySelectorAll("table").find(t => {
         const headers = headerTexts(t);
@@ -254,7 +264,7 @@ const parseFishTable = (html: string, base = "https://palia.wiki.gg"): FishRow[]
 };
 
 /** Parses every plushie table, remembering the section headings each table is under. */
-const parsePlushieTables = (html: string, base = "https://palia.wiki.gg"): PlushieRow[] => {
+const parsePlushieTables = (html: string, base = paliaWikiBase): PlushieRow[] => {
     const root = parse(html);
     const container = root.querySelector(".mw-parser-output") ?? root;
     const headings: string[] = ["", "", ""];
@@ -359,7 +369,7 @@ const parseBugNeededFor = (cell: HTMLElement | undefined) => {
 };
 
 /** Parses the "List of Bugs" table (the paliatable with a Bug/Description/Rarity/Location header). */
-const parseBugTable = (html: string, base = "https://palia.wiki.gg"): BugRow[] => {
+const parseBugTable = (html: string, base = paliaWikiBase): BugRow[] => {
     const root = parse(html);
     const table = root.querySelectorAll("table").find(t => {
         const headers = headerTexts(t);
@@ -433,7 +443,7 @@ const parseItemSources = (value: HTMLElement | null) => {
 };
 
 /** Parses an item page: the portable infobox and the description quote. */
-const parseWikiItemPage = (name: string, html: string, base = "https://palia.wiki.gg"): WikiItem => {
+const parseWikiItemPage = (name: string, html: string, base = paliaWikiBase): WikiItem => {
     const root = parse(html);
     for (const style of root.querySelectorAll("style")) {
         style.remove();
@@ -464,7 +474,7 @@ const stickerDetailLabels: Record<string, string> = { "Chat Message": "Chat mess
  * Parses the sticker tables (Image/Name/… headers), one per section. The third column is the
  * rarity in some tables and a chat message, cost or way to obtain in others.
  */
-const parseStickerTables = (html: string, base = "https://palia.wiki.gg"): StickerRow[] => {
+const parseStickerTables = (html: string, base = paliaWikiBase): StickerRow[] => {
     const root = parse(html);
     const container = root.querySelector(".mw-parser-output") ?? root;
     const rows: StickerRow[] = [];
@@ -669,7 +679,7 @@ const headingText = (heading: HTMLElement) =>
  * and is skipped, and so are the "Vault Reward" sections, which have no item table. An item box with an
  * `<img alt="SQ.png">` star icon asks for a star quality item.
  */
-const parseBundleTables = (html: string, base = "https://palia.wiki.gg"): BundleRow[] => {
+const parseBundleTables = (html: string, base = paliaWikiBase): BundleRow[] => {
     const root = parse(html);
     const rows: BundleRow[] = [];
     let vault = "";
@@ -754,7 +764,7 @@ const parseBundleTables = (html: string, base = "https://palia.wiki.gg"): Bundle
  * some headings ("Halward's Device" twice) and mislabels a table ("Wartorn Sword Bundle" for the horn).
  * The reward row has no item box and is skipped.
  */
-const parseArtifactBundles = (html: string, base = "https://palia.wiki.gg"): ArtifactRow[] => {
+const parseArtifactBundles = (html: string, base = paliaWikiBase): ArtifactRow[] => {
     const root = parse(html);
     const rows: ArtifactRow[] = [];
     let region = "";
@@ -818,7 +828,7 @@ const parseArtifactBundles = (html: string, base = "https://palia.wiki.gg"): Art
 };
 
 /** Parses the "Available Pods" table (the table with an Image/Name/Set header). */
-const parsePotatoPodTable = (html: string, base = "https://palia.wiki.gg"): PotatoPodRow[] => {
+const parsePotatoPodTable = (html: string, base = paliaWikiBase): PotatoPodRow[] => {
     const root = parse(html);
     const table = root.querySelectorAll("table").find(t => headerTexts(t).join("|") === "Image|Name|Set");
     if (!table) {
@@ -885,7 +895,7 @@ const baseTemplate = (meta: TemplateMeta): Template => ({
     items: [],
     images: {},
     source: {
-        name: "Palia Wiki (palia.wiki.gg)",
+        name: "Palia Wiki (paliawiki.org)",
         url: meta.sourceUrl,
         license: "CC BY-SA 4.0; game assets © Singularity 6",
     },
@@ -1741,7 +1751,7 @@ const parseIngredientList = (element: HTMLElement | null | undefined, base: stri
  * Parses the "List of Tints" table of the Tints page (headers Image, Name, Ingredients, Colors). The ingredients are
  * an ingredient list (`parseIngredientList`).
  */
-const parseTints = (html: string, base = "https://palia.wiki.gg"): TintRow[] => {
+const parseTints = (html: string, base = paliaWikiBase): TintRow[] => {
     const root = parse(html);
     const rows: TintRow[] = [];
     for (const table of root.querySelectorAll("table")) {
@@ -1777,7 +1787,7 @@ const parseTints = (html: string, base = "https://palia.wiki.gg"): TintRow[] => 
  * quote cited as the in-game item description, the starting cooking station (`crafter`) and the ingredient list
  * (`ingredients`).
  */
-const parseRecipePage = (name: string, html: string, base = "https://palia.wiki.gg"): RecipeRow => {
+const parseRecipePage = (name: string, html: string, base = paliaWikiBase): RecipeRow => {
     const item = parseWikiItemPage(name, html, base);
     const root = parse(html);
     const infobox = root.querySelector("aside.portable-infobox");
@@ -1924,7 +1934,7 @@ type NamedImage = ImageRef & { name: string };
  * Parses the item names and images of the tables whose first headers are Image and Name, such as the list on the
  * Mushrooms page. A name is listed once.
  */
-const parseNamedImageTable = (html: string, base = "https://palia.wiki.gg"): NamedImage[] => {
+const parseNamedImageTable = (html: string, base = paliaWikiBase): NamedImage[] => {
     const rows: NamedImage[] = [];
     for (const table of parse(html).querySelectorAll("table")) {
         const headers = headerTexts(table);
@@ -2056,7 +2066,7 @@ type ObtainableRow = ImageRef & {
  * Parses the item table of the Wallpaper, Flooring or Roofing page (headers Image, Name, How to Obtain). The third cell has a line
  * per source and indented "•" lines with its cost or giver (`parseItemSources`), or "Unavailable".
  */
-const parseObtainableTable = (html: string, base = "https://palia.wiki.gg"): ObtainableRow[] => {
+const parseObtainableTable = (html: string, base = paliaWikiBase): ObtainableRow[] => {
     const root = parse(html);
     const rows: ObtainableRow[] = [];
     for (const table of root.querySelectorAll("table")) {
@@ -2197,6 +2207,7 @@ export {
     fullImageUrl,
     isOnlyFromGuild,
     isPaidWithMedals,
+    paliaWikiBase,
     parseArtifactBundles,
     parseBait,
     parseBugTable,

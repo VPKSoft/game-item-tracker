@@ -455,6 +455,9 @@ const fi: Translation = {
         id: "Tunnus",
         chooseCategory: "Valitse kategoria",
         image: "Kuva",
+        aliases: "Muut nimet",
+        aliasesHint: "Nimet, joilla esine myös tunnetaan, kuten sen nimi pelissä. Määrien tuonti tunnistaa myös ne.",
+        aliasesPlaceholder: "Kirjoita nimi ja paina Enter",
         uniqueHint:
             "Ainutlaatuinen esine on joko hankittu tai ei: tallenteissa näkyy laskureiden sijaan hankittu-valintaruutu.",
         uniqueVariants: "Ainutlaatuiset muunnelmat",

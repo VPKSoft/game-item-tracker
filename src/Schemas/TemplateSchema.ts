@@ -107,6 +107,11 @@ const templateItemSchema = z.object({
     id: keySchema,
     categoryId: keySchema,
     name: z.string().min(1),
+    /**
+     * Other names of the item, such as its in-game name when the template uses the wiki's. Importing amounts matches
+     * them when no item has the imported name.
+     */
+    aliases: z.array(z.string().trim().min(1)).optional(),
     description: z.string(),
     imageId: z.string().optional(),
     attributes: z.record(z.string(), z.number()),

@@ -118,6 +118,19 @@ describe("helpers", () => {
         expect(fullImageUrl(undefined, "https://palia.wiki.gg")).toBeUndefined();
     });
 
+    it("converts CDN thumbnail URLs of paliawiki.org to full-size image URLs", () => {
+        const cdn = "https://wikis.cdn.nucleus.bot/paliawiki.org";
+        expect(fullImageUrl(`${cdn}/thumb/Albino_Eel.png/65px-Albino_Eel.png?v=fd6523`, "https://paliawiki.org")).toBe(
+            `${cdn}/Albino_Eel.png`
+        );
+        expect(fullImageUrl(`${cdn}/Almanac_Fish.png?v&#x3d;bb468f`, "https://paliawiki.org")).toBe(
+            `${cdn}/Almanac_Fish.png`
+        );
+        expect(
+            fullImageUrl(`${cdn}/thumb/Tester's_Device_1.png/28px-Tester's_Device_1.png`, "https://paliawiki.org")
+        ).toBe(`${cdn}/Tester's_Device_1.png`);
+    });
+
     it("normalizes times and baits", () => {
         expect(parseTimes("Morning and Day (3:00 AM - 6:00 PM)")).toEqual(["Morning", "Day"]);
         expect(parseTimes("All Day")).toEqual(["Any time"]);
@@ -130,7 +143,7 @@ describe("helpers", () => {
 
 describe("fish", () => {
     it("parses the List of Fish table and ignores other tables", () => {
-        const rows = parseFishTable(fishHtml, "https://palia.wiki.gg");
+        const rows = parseFishTable(fishHtml, "https://paliawiki.org");
         expect(rows).toHaveLength(2);
         expect(rows[0]).toEqual({
             name: "Test Eel",
@@ -140,7 +153,7 @@ describe("fish", () => {
             time: "Morning and Day (3:00 AM - 6:00 PM)",
             bait: ["Worm"],
             neededFor: ["Quest: Daily Quest", "Bundle: Flamerod Bundle"],
-            imageUrl: "https://palia.wiki.gg/images/Test_Eel.png",
+            imageUrl: "https://paliawiki.org/images/Test_Eel.png",
         });
     });
 
@@ -156,7 +169,7 @@ describe("fish", () => {
         expect(template.items[0].tags).toEqual(
             expect.arrayContaining(["Location: Caves", "Time: Morning", "Bait: Worm", "Bundle: Flamerod Bundle"])
         );
-        expect(imageUrls.get("test-eel")).toBe("https://palia.wiki.gg/images/Test_Eel.png");
+        expect(imageUrls.get("test-eel")).toBe("https://paliawiki.org/images/Test_Eel.png");
     });
 
     it("marks the starred Ancient Cloudminnow as unique", () => {
@@ -175,7 +188,7 @@ describe("fish", () => {
 
 describe("plushies", () => {
     it("parses every table with its section path and skips empty tables", () => {
-        const rows = parsePlushieTables(plushHtml, "https://palia.wiki.gg");
+        const rows = parsePlushieTables(plushHtml, "https://paliawiki.org");
         expect(rows.map(r => [r.name, r.section.join(" > ")])).toEqual([
             ["Test Bee Plush", "Always Available Plushies > Bug Catching"],
             ["Lantern Plush", "Event Plushies > Maji Market > Lantern Night"],
@@ -245,17 +258,17 @@ ${bundleRow("Sample Snail", "x2", "Bug Catching + Foraging", "Again.", true)}
 
 describe("bundles", () => {
     it("parses the bundle tables with vaults, amounts and sources", () => {
-        const rows = parseBundleTables(bundleHtml, "https://palia.wiki.gg");
+        const rows = parseBundleTables(bundleHtml, "https://paliawiki.org");
         expect(rows.map(r => [r.vault, r.bundle, r.name, r.amount, r.sources])).toEqual([
             ["Vault of the Waves", "Test Bundle", "Sample Snail", 1, ["Bug Catching"]],
             ["Vault of the Waves", "Test Bundle", "Example Bar", 20, ["Mining", "Refining"]],
             ["Vault of the Roots", "Seeker's Bundle", "Sample Snail", 2, ["Bug Catching", "Foraging"]],
         ]);
         expect(rows[0].description).toBe("Found on the beach.");
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Sample_Snail.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Sample_Snail.png");
         // The SQ.png star icon marks a star quality item; it is not taken as the item image.
         expect(rows.map(r => r.starred)).toEqual([false, false, true]);
-        expect(rows[2].imageUrl).toBe("https://palia.wiki.gg/images/Sample_Snail.png");
+        expect(rows[2].imageUrl).toBe("https://paliawiki.org/images/Sample_Snail.png");
     });
 
     it("builds vault and bundle categories with a read-only target from the bundle amount", () => {
@@ -294,7 +307,7 @@ describe("bundles", () => {
             { key: "target", label: "Target", kind: "manual", role: "target", readOnly: true, order: 2 },
         ]);
         expect(template.attributeDefs).toEqual([]);
-        expect(imageUrls.get("sample-snail-seekers-bundle")).toBe("https://palia.wiki.gg/images/Sample_Snail.png");
+        expect(imageUrls.get("sample-snail-seekers-bundle")).toBe("https://paliawiki.org/images/Sample_Snail.png");
     });
 });
 
@@ -331,7 +344,7 @@ ${artifactRow("Tester's Glass 1", "A glass.")}
 
 describe("artifact bundles", () => {
     it("names each artifact after its pieces, not the repeated heading or table id", () => {
-        const rows = parseArtifactBundles(artifactHtml, "https://palia.wiki.gg");
+        const rows = parseArtifactBundles(artifactHtml, "https://paliawiki.org");
         expect(rows.map(r => [r.region, r.collection, r.artifact, r.name])).toEqual([
             ["Sample Hills", "Tester's Bundle", "Tester's Device", "Tester's Device 1"],
             ["Sample Hills", "Tester's Bundle", "Tester's Device", "Tester's Device 2"],
@@ -339,7 +352,7 @@ describe("artifact bundles", () => {
             ["Example Woods", "Old Collection", "Old Toy", "Old Toy"],
         ]);
         expect(rows[0].description).toBe("A device.\nAn artifact from the test.");
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Tester's_Device_1.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Tester's_Device_1.png");
     });
 
     it("builds collection and artifact categories with Placed (max 1), Storage and a read-only target of 1", () => {
@@ -392,13 +405,13 @@ const podHtml = `
 
 describe("potato pods", () => {
     it("parses the pod table with sets and full-size image URLs", () => {
-        const rows = parsePotatoPodTable(podHtml, "https://palia.wiki.gg");
+        const rows = parsePotatoPodTable(podHtml, "https://paliawiki.org");
         expect(rows.map(r => [r.name, r.set])).toEqual([
             ["Test the Bonsai Pod", "Bonsai Pods"],
             ["Sample the Merpod", "Merpods"],
             ["Example the Bonsai Pod", "Bonsai Pods"],
         ]);
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Test_the_Bonsai_Pod.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Test_the_Bonsai_Pod.png");
     });
 
     it("builds set categories with the plushie counters", () => {
@@ -445,7 +458,7 @@ const bugHtml = `
 
 describe("bugs", () => {
     it("parses locations, times, behavior and the quests and bundles that need a bug", () => {
-        const rows = parseBugTable(bugHtml, "https://palia.wiki.gg");
+        const rows = parseBugTable(bugHtml, "https://paliawiki.org");
         expect(rows).toHaveLength(2);
         expect(rows[0]).toMatchObject({
             name: "Test Mantis",
@@ -453,7 +466,7 @@ describe("bugs", () => {
             locations: ["Kilima Fields", "Steps of Renova"],
             behavior: "Jumping",
             neededFor: ["Quest: Test Quest", "Bundle: Test Bundle"],
-            imageUrl: "https://palia.wiki.gg/images/Test_Mantis.png",
+            imageUrl: "https://paliawiki.org/images/Test_Mantis.png",
         });
         expect(rows[1]).toMatchObject({ name: "Test Moth", locations: [], time: "", neededFor: [] });
     });
@@ -533,7 +546,7 @@ const testDishHtml = itemPage(
 
 describe("Maji Market", () => {
     it("reads an item page's infobox, sources with their currencies, and description", () => {
-        const item = parseWikiItemPage("Test Pillow", testPillowHtml, "https://palia.wiki.gg");
+        const item = parseWikiItemPage("Test Pillow", testPillowHtml, "https://paliawiki.org");
         expect(item).toMatchObject({
             name: "Test Pillow",
             description: "A made-up pillow.",
@@ -541,7 +554,7 @@ describe("Maji Market", () => {
             group: "",
             rarity: 2,
             events: ["Maji Market", "Luna New Year"],
-            imageUrl: "https://palia.wiki.gg/images/Test_Item.png",
+            imageUrl: "https://paliawiki.org/images/Test_Item.png",
         });
         expect(item.obtain).toEqual([
             { source: "Test Stall", costs: ["1,000 Maji Market Ticket"] },
@@ -606,13 +619,13 @@ ${stickerRow("Test Coin Sticker", "<span class='template-cost'><span><a title='P
 
 describe("stickers", () => {
     it("parses every sticker table with its section and third column", () => {
-        const rows = parseStickerTables(stickerHtml, "https://palia.wiki.gg");
+        const rows = parseStickerTables(stickerHtml, "https://paliawiki.org");
         expect(rows.map(r => [r.name, r.section, r.rarity, r.detail])).toEqual([
             ["Test Wave Sticker", "Default Stickers", undefined, "Chat message: Hello there!"],
             ["Test Chapaa Sticker", "Series 1 Stickers", 2, ""],
             ["Test Coin Sticker", "Premium Stickers", undefined, "Cost: 100 Palia Coins"],
         ]);
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Test_Wave_Sticker.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Test_Wave_Sticker.png");
     });
 
     it("builds section categories with Amount, Total = Amount and Target", () => {
@@ -911,18 +924,18 @@ ${tintRow(
 
 describe("tints", () => {
     it("reads each tint's ingredients with amounts and images, and its colors", () => {
-        const rows = parseTints(tintHtml, "https://palia.wiki.gg");
+        const rows = parseTints(tintHtml, "https://paliawiki.org");
         expect(rows.map(r => r.name)).toEqual(["Slate Tint", "Amaranth Tint", "Classic Tint"]);
         expect(rows[0].ingredients).toEqual([
-            { name: "Flint", amount: 12, imageUrl: "https://palia.wiki.gg/images/Flint.png" },
+            { name: "Flint", amount: 12, imageUrl: "https://paliawiki.org/images/Flint.png" },
             {
                 name: "Kilima Night Moth",
                 amount: 5,
-                imageUrl: "https://palia.wiki.gg/images/Kilima_Night_Moth.png",
+                imageUrl: "https://paliawiki.org/images/Kilima_Night_Moth.png",
             },
         ]);
         expect(rows[0].colors).toEqual(["#969088", "#CAAD93"]);
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Slate_Tint.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Slate_Tint.png");
     });
 
     it("builds materials sorted by name, item materials, Acquired and a planned counter that requires it", () => {
@@ -946,8 +959,8 @@ describe("tints", () => {
             ["inventory", "owned", undefined, undefined],
             ["to-craft", "planned", undefined, "acquired"],
         ]);
-        expect(imageUrls.get("material:flint")).toBe("https://palia.wiki.gg/images/Flint.png");
-        expect(imageUrls.get("slate-tint")).toBe("https://palia.wiki.gg/images/Slate_Tint.png");
+        expect(imageUrls.get("material:flint")).toBe("https://paliawiki.org/images/Flint.png");
+        expect(imageUrls.get("slate-tint")).toBe("https://paliawiki.org/images/Slate_Tint.png");
         expect(imageUrls.size).toBe(7);
     });
 });
@@ -977,7 +990,7 @@ describe("food recipes", () => {
                 "Fish Stew",
                 anyIngredient("Any Fish", "Fish#list", "Any_Fish", 1) + tintIngredient("Wild Garlic", 2)
             ),
-            "https://palia.wiki.gg"
+            "https://paliawiki.org"
         );
         expect(row).toEqual({
             name: "Fish Stew",
@@ -985,10 +998,10 @@ describe("food recipes", () => {
             rarity: 3,
             station: "Standard Stove",
             ingredients: [
-                { name: "Any Fish", amount: 1, imageUrl: "https://palia.wiki.gg/images/Any_Fish.png" },
-                { name: "Wild Garlic", amount: 2, imageUrl: "https://palia.wiki.gg/images/Wild_Garlic.png" },
+                { name: "Any Fish", amount: 1, imageUrl: "https://paliawiki.org/images/Any_Fish.png" },
+                { name: "Wild Garlic", amount: 2, imageUrl: "https://paliawiki.org/images/Wild_Garlic.png" },
             ],
-            imageUrl: "https://palia.wiki.gg/images/Fish_Stew.png",
+            imageUrl: "https://paliawiki.org/images/Fish_Stew.png",
         });
     });
 
@@ -1029,7 +1042,7 @@ describe("food recipes", () => {
             ["inventory", "owned", undefined, undefined],
             ["to-craft", "planned", undefined, "acquired"],
         ]);
-        expect(imageUrls.get("material:any-fish")).toBe("https://palia.wiki.gg/images/Any_Fish.png");
+        expect(imageUrls.get("material:any-fish")).toBe("https://paliawiki.org/images/Any_Fish.png");
         expect(imageUrls.size).toBe(4);
     });
 });
@@ -1061,7 +1074,7 @@ ${wallpaperRow("Jolly Holly Wallpaper", "<b>Unavailable</b>")}
 
 describe("decor obtained once (wallpapers, floors, roofing)", () => {
     it("reads each wallpaper's sources with their costs or givers", () => {
-        const rows = parseObtainableTable(wallpaperHtml, "https://palia.wiki.gg");
+        const rows = parseObtainableTable(wallpaperHtml, "https://paliawiki.org");
         expect(rows.map(r => r.name)).toEqual([
             "Marble Wainscotting",
             "Blushing Ruby Stucco Wall",
@@ -1072,7 +1085,7 @@ describe("decor obtained once (wallpapers, floors, roofing)", () => {
         ]);
         expect(rows[0].sources).toEqual([{ source: "Material Store", costs: ["2,500 Gold"] }]);
         expect(rows[1].sources).toEqual([{ source: "Villager", costs: ["Eshe"] }]);
-        expect(rows[0].imageUrl).toBe("https://palia.wiki.gg/images/Marble_Wainscotting.png");
+        expect(rows[0].imageUrl).toBe("https://paliawiki.org/images/Marble_Wainscotting.png");
     });
 
     it("groups by kind of source, Unavailable last, with one Obtained checkbox counter", () => {
@@ -1142,7 +1155,7 @@ describe("food recipe items", () => {
         ]);
         // Flour has no starred quality.
         expect(template.items.map(i => i.variants)).toEqual([undefined, undefined, ["normal"]]);
-        expect(imageUrls.get("any-fish")).toBe("https://palia.wiki.gg/images/Any_Fish.png");
+        expect(imageUrls.get("any-fish")).toBe("https://paliawiki.org/images/Any_Fish.png");
     });
 
     it("lists a generic ingredient as the specific items of its list page", () => {
@@ -1155,8 +1168,8 @@ describe("food recipe items", () => {
 <td><a href="/wiki/Mountain_Morel"><span>Mountain Morel</span></a></td><td>Tasty.</td><td>Common</td></tr>
 </table>`);
         expect(mushrooms).toEqual([
-            { name: "Brightshroom", imageUrl: "https://palia.wiki.gg/images/Brightshroom.png" },
-            { name: "Mountain Morel", imageUrl: "https://palia.wiki.gg/images/Mountain_Morel.png" },
+            { name: "Brightshroom", imageUrl: "https://paliawiki.org/images/Brightshroom.png" },
+            { name: "Mountain Morel", imageUrl: "https://paliawiki.org/images/Mountain_Morel.png" },
         ]);
         const rows = [
             parseRecipePage(
@@ -1177,6 +1190,6 @@ describe("food recipe items", () => {
             ["brightshroom", "common", "Used in: Grilled Mushroom, Mushroom Soup"],
             ["mountain-morel", "common", "Used in: Grilled Mushroom, Mushroom Soup"],
         ]);
-        expect(imageUrls.get("mountain-morel")).toBe("https://palia.wiki.gg/images/Mountain_Morel.png");
+        expect(imageUrls.get("mountain-morel")).toBe("https://paliawiki.org/images/Mountain_Morel.png");
     });
 });

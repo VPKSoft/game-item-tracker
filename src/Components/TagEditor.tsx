@@ -7,10 +7,12 @@ type Props = {
     /** Predefined tags offered as suggestions. */
     suggestions: string[];
     placeholder?: string;
+    /** The accessible name; "Tags" by default. */
+    ariaLabel?: string;
 };
 
 /** Edits a list of tags: choose from the predefined tags or type new ones. */
-const TagEditor = ({ value, onChange, suggestions, placeholder }: Props) => {
+const TagEditor = ({ value, onChange, suggestions, placeholder, ariaLabel }: Props) => {
     const { t } = useTranslation();
     return (
         <Select
@@ -21,7 +23,7 @@ const TagEditor = ({ value, onChange, suggestions, placeholder }: Props) => {
             options={suggestions.map(tag => ({ value: tag, label: tag }))}
             placeholder={placeholder ?? t("tagEditor.placeholder")}
             tokenSeparators={[","]}
-            aria-label={t("common.tags")}
+            aria-label={ariaLabel ?? t("common.tags")}
         />
     );
 };

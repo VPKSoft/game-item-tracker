@@ -1,5 +1,5 @@
 /**
- * Generates the Palia sample templates from palia.wiki.gg:
+ * Generates the Palia sample templates from the Palia Wiki (paliawiki.org):
  *   npm run build-samples -- [--out <dir>] [--version 1.0.0] [--no-images]
  *
  * The output goes outside the repository by default (../game-item-tracker-data/P/Palia) and is never committed.
@@ -12,6 +12,7 @@ import { validateTemplate } from "../src/Domain/Validation.ts";
 import { fileNameFor, serialize } from "../src/Files/FileFormat.ts";
 import { type Template, templateSchema } from "../src/Schemas/TemplateSchema.ts";
 import { majiMarketItemNames, majiMarketShops } from "./MajiMarketItems.ts";
+import { addGameNames } from "./PaliaGameNames.ts";
 import {
     buildArtifactBundleTemplate,
     buildBugTemplate,
@@ -30,6 +31,7 @@ import {
     buildWondrousMachineTemplate,
     findGuildLink,
     isPaidWithMedals,
+    paliaWikiBase,
     parseArtifactBundles,
     parseBugTable,
     parseBundleTables,
@@ -48,7 +50,8 @@ import {
 } from "./PaliaParsers.ts";
 import { sortImages, toWebp } from "./SampleImages.ts";
 
-const wikiBase = "https://palia.wiki.gg";
+/** The wiki address; articles are at `${wikiBase}/-/<Page_Title>`. */
+const wikiBase = paliaWikiBase;
 const userAgent = "game-item-tracker-sample-builder/1.0 (+https://github.com/VPKSoft/game-item-tracker)";
 
 // Fixed ids so that regenerating a newer version upgrades existing saves.
@@ -193,7 +196,7 @@ const addImages = async (template: Template, imageUrls: Map<string, string>) => 
 };
 
 const writeTemplate = async (unsorted: Template) => {
-    const template = { ...unsorted, images: sortImages(unsorted.images) };
+    const template = addGameNames({ ...unsorted, images: sortImages(unsorted.images) });
     const parsed = templateSchema.safeParse(template);
     if (!parsed.success) {
         throw new Error(`Generated template is invalid: ${parsed.error.message}`);
@@ -215,7 +218,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Fish",
         description: "The fish of Palia, by location, with normal and starred variants.",
-        sourceUrl: `${wikiBase}/wiki/Fish`,
+        sourceUrl: `${wikiBase}/-/Fish`,
     });
     if (!values["no-images"]) {
         await addImages(fish.template, fish.imageUrls);
@@ -228,7 +231,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Plushies",
         description: "The plushies of Palia, by how they are obtained.",
-        sourceUrl: `${wikiBase}/wiki/Plushies`,
+        sourceUrl: `${wikiBase}/-/Plushies`,
     });
     for (const conflict of plushies.conflicts) {
         console.warn(`  conflict: ${conflict}`);
@@ -244,7 +247,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Potato Pods",
         description: "The Potato Pods of Palia, by set.",
-        sourceUrl: `${wikiBase}/wiki/Potato_Pods`,
+        sourceUrl: `${wikiBase}/-/Potato_Pods`,
     });
     if (!values["no-images"]) {
         await addImages(pods.template, pods.imageUrls);
@@ -257,7 +260,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Bugs",
         description: "The bugs of Palia, by behavior, with normal and starred variants.",
-        sourceUrl: `${wikiBase}/wiki/Bugs`,
+        sourceUrl: `${wikiBase}/-/Bugs`,
     });
     if (!values["no-images"]) {
         await addImages(bugs.template, bugs.imageUrls);
@@ -272,7 +275,7 @@ const main = async () => {
             version: values.version,
             name: "Palia – Maji Market",
             description: "The items sold at the Maji Market, by shop. Item list from paliatracker.com.",
-            sourceUrl: `${wikiBase}/wiki/Maji_Market`,
+            sourceUrl: `${wikiBase}/-/Maji_Market`,
         },
         majiMarketShops
     );
@@ -287,7 +290,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Stickers",
         description: "The stickers of Palia, by series.",
-        sourceUrl: `${wikiBase}/wiki/Stickers`,
+        sourceUrl: `${wikiBase}/-/Stickers`,
     });
     if (!values["no-images"]) {
         await addImages(stickers.template, stickers.imageUrls);
@@ -301,7 +304,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Zeki's Prize Wheel",
         description: "The prizes of Zeki's Prize Wheel, by prize bag.",
-        sourceUrl: `${wikiBase}/wiki/Category:Obtained_from_Zeki%27s_Prize_Wheel`,
+        sourceUrl: `${wikiBase}/-/Category:Obtained_from_Zeki%27s_Prize_Wheel`,
     });
     if (!values["no-images"]) {
         await addImages(wheel.template, wheel.imageUrls);
@@ -326,7 +329,7 @@ const main = async () => {
         version: values.version,
         name: "Palia – Guild Store Exclusives",
         description: "Items that only the skill guilds sell, for guild medals, by guild.",
-        sourceUrl: `${wikiBase}/wiki/Weekly_Challenges`,
+        sourceUrl: `${wikiBase}/-/Weekly_Challenges`,
     });
     if (!values["no-images"]) {
         await addImages(guildExclusives.template, guildExclusives.imageUrls);
@@ -345,7 +348,7 @@ const main = async () => {
             version: values.version,
             name: "Palia – Zeki's Wondrous Machine",
             description: "The prizes of Zeki's Wondrous Machine, by type.",
-            sourceUrl: `${wikiBase}/wiki/Lucky_Box`,
+            sourceUrl: `${wikiBase}/-/Lucky_Box`,
         },
         superLuckyPrize
     );
@@ -361,7 +364,7 @@ const main = async () => {
         name: "Palia – Bundles",
         description:
             "The items the vault bundles of Palia ask for, by vault and bundle. The target is the amount the bundle needs.",
-        sourceUrl: `${wikiBase}/wiki/Bundles`,
+        sourceUrl: `${wikiBase}/-/Bundles`,
     });
     if (!values["no-images"]) {
         await addImages(bundles.template, bundles.imageUrls);
@@ -383,7 +386,7 @@ const main = async () => {
             version: values.version,
             name: `Palia – ${region} Artifacts Bundle`,
             description: `The ${region} artifacts of Palia, by collection and artifact. Each piece is placed in its bundle once.`,
-            sourceUrl: `${wikiBase}/wiki/Artifact_Bundles`,
+            sourceUrl: `${wikiBase}/-/Artifact_Bundles`,
         });
         if (!values["no-images"]) {
             await addImages(built.template, built.imageUrls);
@@ -398,7 +401,7 @@ const main = async () => {
         name: "Palia – Tints",
         description:
             "The tints of Palia and their ingredients. Tick Acquired for the recipes you know, set To craft on the tints you want, and the Materials list shows the ingredients to gather.",
-        sourceUrl: `${wikiBase}/wiki/Tints`,
+        sourceUrl: `${wikiBase}/-/Tints`,
     });
     if (tints.template.items.length === 0) {
         throw new Error("No tints were found on the Tints page");
@@ -424,7 +427,7 @@ const main = async () => {
         name: "Palia – Food Recipes",
         description:
             "The food recipes of Palia and their ingredients. Tick Acquired for the recipes you know, set To craft on the dishes you want, and the Materials list shows the ingredients to gather.",
-        sourceUrl: `${wikiBase}/wiki/Category:Recipes`,
+        sourceUrl: `${wikiBase}/-/Category:Recipes`,
     });
     if (!values["no-images"]) {
         await addImages(recipes.template, recipes.imageUrls);
@@ -445,7 +448,7 @@ const main = async () => {
             name: "Palia – Food Recipe Items",
             description:
                 "The ingredients of the food recipes of Palia. Common ones are needed by several recipes, special ones by a single recipe.",
-            sourceUrl: `${wikiBase}/wiki/Category:Recipes`,
+            sourceUrl: `${wikiBase}/-/Category:Recipes`,
         },
         // "Any Mushroom" is listed as the specific mushrooms.
         new Map([["Any Mushroom", mushrooms]])
@@ -482,7 +485,7 @@ const main = async () => {
             version: values.version,
             name,
             description,
-            sourceUrl: `${wikiBase}/wiki/${page}`,
+            sourceUrl: `${wikiBase}/-/${page}`,
         });
         if (built.template.items.length === 0) {
             throw new Error(`No items were found on the ${page} page`);

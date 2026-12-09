@@ -2,7 +2,7 @@
 
 Game Item Tracker is a web app (PWA) for keeping track of the items you collect in a game: how many you have, where they are, how many you still need and which ones you can trade. It runs in the browser, works offline once loaded, and stores everything locally on your device.
 
-The screenshots use the Palia **Fish** and **Plushies** sample templates (data from [palia.wiki.gg](https://palia.wiki.gg), CC BY-SA 4.0; game assets © Singularity 6).
+The screenshots use the Palia **Fish** and **Plushies** sample templates (data from the [Palia Wiki](https://paliawiki.org), CC BY-SA 4.0; game assets © Singularity 6).
 
 ## Contents
 
@@ -246,7 +246,7 @@ If you keep your amounts somewhere else, for example in a spreadsheet or another
 ```
 
 1. Open the save and click **Import amounts** in the toolbar, then pick the file.
-2. Check **Item name field**: the text field that holds the item names (`name` by default). Objects whose name matches no item are skipped; the dialog lists their names.
+2. Check **Item name field**: the text field that holds the item names (`name` by default). Names are compared ignoring upper and lower case and extra spaces, and also match an item's other names (aliases), such as the in-game names that the Palia templates add where the wiki names an item differently. Objects whose name matches no item are skipped; the dialog lists their names.
 3. For each number field (shown in CamelCase, e.g. `starred_amount` as **StarredAmount**), choose the counters it sets in its box. One field can set several counters, for example both *Inventory* and *Target*. In a template with variants the counters are listed per variant, e.g. *Inventory (Starred)*. Fields named like a counter are filled in for you; leave a box empty to skip that field.
 
    ![Import amounts dialog: the number fields of the file mapped to counters, with a preview of what the import does](images/manual/32-import-amounts.png)
