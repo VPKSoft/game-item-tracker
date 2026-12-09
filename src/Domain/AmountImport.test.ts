@@ -265,6 +265,32 @@ describe("importing amounts", () => {
         expect(result.matchedRows).toBe(1);
     });
 
+    it("matches aliases when no item has the name, ignoring case and extra spaces", () => {
+        const t = plainTemplate();
+        t.items[0].aliases = ["Red Apple", "Pear"];
+        t.items[1].aliases = ["Green Pear", "green  pear"];
+        const result = importAmounts(
+            t,
+            createSave(t, "S"),
+            parse([
+                { name: "  red APPLE ", amount: 2 },
+                { name: "Pear", amount: 5 },
+                { name: "Green Pear", amount: 3 },
+                { name: "Yellow Pear", amount: 1 },
+            ]),
+            "name",
+            { amount: ["amount@_"] }
+        );
+        expect(value(t, result.save, "apple", "_", "amount")).toBe(2);
+        expect(value(t, result.save, "pear", "_", "amount")).toBe(3);
+        expect(result).toMatchObject({
+            matchedRows: 3,
+            unmatchedNames: ["Yellow Pear"],
+            changedItems: 2,
+            setValues: 3,
+        });
+    });
+
     it("matches by another text field", () => {
         const t = plainTemplate();
         const result = importAmounts(t, createSave(t, "S"), parse([{ item: "Pear", amount: 6 }]), "item", {

@@ -159,6 +159,15 @@ const TemplateItemDrawer = ({ template, item, onClose, onSave, onDelete }: Props
                 <Form.Item label={t("common.tags")}>
                     <TagEditor value={draft.tags} suggestions={template.tags} onChange={tags => set({ tags })} />
                 </Form.Item>
+                <Form.Item label={t("templateItem.aliases")} extra={t("templateItem.aliasesHint")}>
+                    <TagEditor
+                        value={draft.aliases ?? []}
+                        suggestions={[]}
+                        onChange={aliases => set({ aliases: aliases.length > 0 ? aliases : undefined })}
+                        placeholder={t("templateItem.aliasesPlaceholder")}
+                        ariaLabel={t("templateItem.aliases")}
+                    />
+                </Form.Item>
                 {template.variantDefs.length > 0 && (
                     <Form.Item label={t("common.variants")}>
                         <Checkbox.Group

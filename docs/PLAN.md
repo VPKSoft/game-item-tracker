@@ -275,7 +275,7 @@ New dependencies: `fuse.js`, `zod`, `idb`, `@tanstack/react-virtual`. Dev depend
 
 ## 7. Palia sample templates
 
-A Node script, `npm run build-samples -- --out <dir>`, generates both templates. **The output goes to a folder outside the repository**, defaulting to `../game-item-tracker-data/`, and nothing it produces is committed. The template files carry `source` attribution (palia.wiki.gg, CC BY-SA, game assets © Singularity 6).
+A Node script, `npm run build-samples -- --out <dir>`, generates both templates. **The output goes to a folder outside the repository**, defaulting to `../game-item-tracker-data/`, and nothing it produces is committed. The template files carry `source` attribution (palia.wiki.gg, since December 2026 paliawiki.org; CC BY-SA, game assets © Singularity 6).
 
 The script reads the rendered HTML through the MediaWiki API (`/api.php?action=parse&page=…&prop=text&format=json`), which is more stable than scraping the page. It parses the `wikitable` tables, downloads the item images (the full-size file rather than the thumbnail) and resizes them with the same 128 px WebP rules.
 

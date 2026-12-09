@@ -1,7 +1,7 @@
 /**
  * The Maji Market items, in the order of the item list at https://www.paliatracker.com/maji-market
  * (taken on 2026-11-14). Only the names come from there; the item data is read from each item's
- * page on palia.wiki.gg. Update this list when the market gets new items.
+ * page on the Palia Wiki (paliawiki.org). Update this list when the market gets new items.
  */
 const majiMarketItemNames = [
     "Delaila's Halo Halo",

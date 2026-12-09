@@ -202,8 +202,8 @@ const canImport = (template: Template, def: CounterDef, item: TemplateItem, save
     !isRequirementUnmet(template, def, saveItem, variantKey, item);
 
 /**
- * Imports amounts into a save. Each row is matched to the items with the same name (ignoring case and extra spaces);
- * rows without a match are skipped. Each mapped number field sets its target counters with the same rules as the
+ * Imports amounts into a save. Each row is matched to the items with the same name (ignoring case and extra spaces),
+ * or when no item has that name, to the items with it as an alias; rows without a match are skipped. Each mapped number field sets its target counters with the same rules as the
  * item cards: values are rounded and kept within 0 and the item's maximum, and read-only, hidden, turned off, fixed,
  * locked and unique counters are left unchanged. Counters without a requirement are set first, so a row can set a
  * counter and one that requires it. A later row with the same name wins.
@@ -229,9 +229,15 @@ const importAmounts = (
                 a.target.counter.order - b.target.counter.order
         );
     const itemsByName = new Map<string, TemplateItem[]>();
+    const itemsByAlias = new Map<string, TemplateItem[]>();
     for (const item of template.items) {
         const name = normalizeName(item.name);
         itemsByName.set(name, [...(itemsByName.get(name) ?? []), item]);
+        for (const alias of new Set((item.aliases ?? []).map(normalizeName))) {
+            if (alias !== name) {
+                itemsByAlias.set(alias, [...(itemsByAlias.get(alias) ?? []), item]);
+            }
+        }
     }
 
     const result: Omit<AmountImportResult, "save" | "changedItems"> = {
@@ -251,7 +257,7 @@ const importAmounts = (
             result.rowsWithoutName++;
             continue;
         }
-        const matches = itemsByName.get(normalizeName(name));
+        const matches = itemsByName.get(normalizeName(name)) ?? itemsByAlias.get(normalizeName(name));
         if (!matches) {
             unmatched.add(name.trim());
             continue;
