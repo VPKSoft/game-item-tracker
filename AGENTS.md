@@ -55,11 +55,32 @@ The Palia samples are built here (`npm run build-samples`) but published in the 
    unmerged data pull request can be rebuilt with the same version.
 5. Review the diff: only the intended fields and the version should change. Image entries may move once in
    files built before the images were sorted; the image data itself should be identical.
+   Also compare the rebuilt template with the published one by item id: no item may disappear, and no non-empty
+   field (description, image, attributes) may become empty. If the wiki lost content, don't publish that template.
+   A new image id for the same 128×128 picture is fine: paliawiki.org serves some images as re-encoded files.
 6. In `game-item-tracker-data`: create a branch `template/<short-name>` from `main`, put the file under
    `P/Palia/`, add new files to the file list in its `README.md`, and open a pull request into `main`. Wait for
    the "Check and publish templates" run.
 7. After the merge, check the publish run on `main` and that `https://vpksoft.github.io/game-item-tracker-data/index.json`
    lists the new version.
+
+## Palia Wiki move (December 2026)
+
+The Palia Wiki moved from palia.wiki.gg to paliawiki.org (still CC BY-SA 4.0; the old host redirects). The template
+builder uses the new host since v0.23.0; the addresses are in "Sample templates (Palia)" in
+[docs/TECHNICAL_MANUAL.md](docs/TECHNICAL_MANUAL.md#10-sample-templates-palia).
+
+- **In-game names**: `scripts/PaliaGameNames.ts` (in-game names by wiki name, added to the items as aliases) has a
+  counterpart in palia_storage_viewer: `wikiNamesByDisplayName` in `src/utilities/app/PaliaStorage.ts` (wiki names
+  by in-game name). When one list gets an entry, add it to the other too.
+- **Templates still from palia.wiki.gg** in `game-item-tracker-data` (`P/Palia/`), not republished because
+  paliawiki.org is missing content. Rebuild them once the wiki fills the gaps:
+  - Bugs 1.0.0: Enfield Moth and Flame Queen would lose their descriptions.
+  - Fish 1.2.1: Kestra Eel and Major Manta are missing from the wiki's fish table.
+  - Stickers 1.1.0: Chapaa roll! Sticker would lose its image.
+  - Zeki's Wondrous Machine 1.1.0: the Lucky Box page's Decor list is empty (86 → 40 items).
+
+  The other 14 templates were republished from paliawiki.org (game-item-tracker-data PRs #24 and #25).
 
 ## Checking changes in the browser
 
