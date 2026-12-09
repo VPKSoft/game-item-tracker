@@ -271,6 +271,22 @@ describe("bundles", () => {
         expect(rows[2].imageUrl).toBe("https://paliawiki.org/images/Sample_Snail.png");
     });
 
+    it("finds the star icon of paliawiki.org by its file name, as it has no alt text", () => {
+        const cdn = "https://wikis.cdn.nucleus.bot/paliawiki.org";
+        const html = bundleHtml
+            .replace(
+                '<img alt="SQ.png" src="/images/thumb/SQ.png/28px-SQ.png?bb"',
+                `<img src="${cdn}/thumb/SQ.png/28px-SQ.png?v=0e0bc5"`
+            )
+            .replace(
+                /src="\/images\/thumb\/Sample_Snail\.png\/80px-Sample_Snail\.png\?aa"/g,
+                `src="${cdn}/thumb/Sample_Snail.png/80px-Sample_Snail.png?v=1"`
+            );
+        const rows = parseBundleTables(html, "https://paliawiki.org");
+        expect(rows.map(r => r.starred)).toEqual([false, false, true]);
+        expect(rows[2].imageUrl).toBe(`${cdn}/Sample_Snail.png`);
+    });
+
     it("builds vault and bundle categories with a read-only target from the bundle amount", () => {
         const { template, imageUrls } = buildBundleTemplate(parseBundleTables(bundleHtml), meta);
         expect(templateSchema.safeParse(template).success).toBe(true);
