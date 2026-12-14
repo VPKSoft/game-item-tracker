@@ -20,6 +20,7 @@ import {
     buildFishTemplate,
     buildGuildExclusivesTemplate,
     buildMajiMarketTemplate,
+    buildNameplateTemplate,
     buildObtainableTemplate,
     buildPlushieTemplate,
     buildPotatoPodTemplate,
@@ -39,6 +40,7 @@ import {
     parseGuildStoreItems,
     parseLuckyBoxRewards,
     parseNamedImageTable,
+    parseNameplateTables,
     parseObtainableTable,
     parsePlushieTables,
     parsePotatoPodTable,
@@ -73,6 +75,7 @@ const wallpaperTemplateId = "5b0e6a59-3a43-4c2a-9a0f-6f1a4c1f7e0f";
 const flooringTemplateId = "5b0e6a59-3a43-4c2a-9a0f-6f1a4c1f7e10";
 const roofingTemplateId = "5b0e6a59-3a43-4c2a-9a0f-6f1a4c1f7e11";
 const recipeItemTemplateId = "5b0e6a59-3a43-4c2a-9a0f-6f1a4c1f7e12";
+const nameplateTemplateId = "5b0e6a59-3a43-4c2a-9a0f-6f1a4c1f7e13";
 
 const { values } = parseArgs({
     options: {
@@ -495,6 +498,22 @@ const main = async () => {
         }
         await writeTemplate(built.template);
     }
+
+    console.log("Fetching Nameplates…");
+    const nameplates = buildNameplateTemplate(parseNameplateTables(await fetchPageHtml("Nameplates"), wikiBase), {
+        templateId: nameplateTemplateId,
+        version: values.version,
+        name: "Palia – Nameplates",
+        description: "The nameplates of Palia, by how they are obtained. Each nameplate is obtained once.",
+        sourceUrl: `${wikiBase}/-/Nameplates`,
+    });
+    if (nameplates.template.items.length === 0) {
+        throw new Error("No nameplates were found on the Nameplates page");
+    }
+    if (!values["no-images"]) {
+        await addImages(nameplates.template, nameplates.imageUrls);
+    }
+    await writeTemplate(nameplates.template);
 };
 
 main().catch(error => {

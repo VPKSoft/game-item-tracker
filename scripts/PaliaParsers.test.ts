@@ -9,6 +9,7 @@ import {
     buildFishTemplate,
     buildGuildExclusivesTemplate,
     buildMajiMarketTemplate,
+    buildNameplateTemplate,
     buildObtainableTemplate,
     buildPlushieTemplate,
     buildPotatoPodTemplate,
@@ -29,6 +30,7 @@ import {
     parseGuildStoreItems,
     parseLuckyBoxRewards,
     parseNamedImageTable,
+    parseNameplateTables,
     parseObtainableTable,
     parsePlushieTables,
     parsePotatoPodTable,
@@ -1130,6 +1132,109 @@ describe("decor obtained once (wallpapers, floors, roofing)", () => {
         expect(byId("nautical-beadboard")?.categoryId).toBe("secret-puzzle");
         expect(byId("jolly-holly-wallpaper")).toMatchObject({ categoryId: "unavailable", description: "", tags: [] });
         expect(imageUrls.size).toBe(6);
+    });
+});
+
+const nameplateCdn = "https://wikis.cdn.nucleus.bot/paliawiki.org";
+
+/** The first cell of a nameplate row: an icon (its own unless another file is given, none for "") and the name link. */
+const nameplateName = (name: string, icon = name.replace(/ /g, "_")) =>
+    `<td>${icon && `<span class="template-item"><a><img alt="${name}" src="${nameplateCdn}/thumb/${icon}.png/28px-${icon}.png?v=1"></a></span> `}<a>${name}</a></td>`;
+
+const banner = (file: string, colspan = 1) =>
+    `<td colspan="${colspan}"><img src="${nameplateCdn}/${file}.png?v=2" width="296" height="48"></td>`;
+
+const nameplateTable = (headers: string[], rows: string[]) =>
+    `<div class="tablescroll"><table class="paliatable"><tbody><tr>${["Nameplate", ...headers].map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r}</tr>`).join("")}</tbody></table></div>`;
+
+const iconLink = (icon: string, text: string) =>
+    `<td><a><img src="${nameplateCdn}/thumb/${icon}.png/28px-${icon}.png?v=3"></a> <a><span>${text}</span></a></td>`;
+
+const nameplateHtml = `
+<div class="mw-parser-output">
+<h2>How to Obtain</h2>
+<h3 id="Accomplishments">Accomplishments</h3>
+<p>Rewarded upon completion of certain <a>accomplishments</a>.</p>
+${nameplateTable(
+    ["Tier II", "Tier III", "How to Obtain"],
+    [
+        `${nameplateName("Housewarming Hero Nameplate", "")}${banner("Housewarming_Hero_1")}${banner("Housewarming_Hero_2")}${iconLink("Accomplishment_Icon", "Housewarming Hero")}`,
+        `${nameplateName("Royal Relic Hunter Nameplate", "Unknown")}${banner("Royal_Relic_Hunter_Nameplate_Sample", 2)}${iconLink("Accomplishment_Icon", "Enfield Heir")}`,
+    ]
+)}
+<h3 id="Bulletin">Bulletin Board Bundle Rewards</h3>
+<p>Rewarded when completing one of the <a>Bulletin Board Bundles</a>.</p>
+${nameplateTable(
+    ["Image", "Bundle"],
+    [
+        `${nameplateName("Vivid Blossoms Nameplate")}${banner("Vivid")}${iconLink("Bulletin_Bundle_Blue", "Midsummer Feast Bundle")}`,
+        `${nameplateName("Bountiful Blossoms Nameplate")}${banner("Bountiful")}${iconLink("General_Quest_Icon", "Midsummer's Daydream: Outro")}`,
+    ]
+)}
+<h3 id="Event">Event</h3>
+<p>Randomly rewarded in the <a>Flower Bloom Event</a> in <a>Kilima Valley</a>.</p>
+${nameplateTable(["Image"], [`${nameplateName("Sunny Blossoms Nameplate")}${banner("Sunny")}`])}
+<p>Could be purchased during different <a>Luna New Year</a> events.</p>
+${nameplateTable(["Image", "How to Obtain"], [`${nameplateName("New Year Snake Nameplate")}${banner("Snake")}<td><b>Unavailable</b></td>`])}
+<p>Purchased from the <a>Spooky Moon Store</a>.</p>
+${nameplateTable(["Image", "How to Obtain"], [`${nameplateName("Spider's Web Nameplate", "Spider%27s_Web_Nameplate")}${banner("Web")}<td><a>Spooky Moon Store</a><br />${goldCost("6,000")}</td>`])}
+<h3 id="Rewards">Home Tours Rewards</h3>
+<p>Emoji reactions to the submitted <a>Housing Plot</a> in <a>Home Tours</a>.</p>
+${nameplateTable(["10 Reacts", "50 Reacts"], [`${nameplateName("Magical Manor Nameplate", "Home_Tour_Reaction_Magical")}${banner("Magical_Manor_1")}${banner("Magical_Manor_2")}`])}
+<h3 id="Store">Home Tours Store</h3>
+<p>Purchased from the <a>Home Tours Store</a> using <a><img src="/t.png"></a> <a>Tour Tickets</a>.</p>
+${nameplateTable(["Image", "Cost"], [`${nameplateName("Lilypad Leaper Nameplate")}${banner("Lilypad")}<td><b>100</b> <a>Tour Tickets</a></td>`])}
+<h3 id="Lunar">Lunar Path Rewards</h3>
+<p>Contributing to certain <a>Lunar Paths</a>.</p>
+${nameplateTable(["Image", "How to Obtain"], [`${nameplateName("Batty Nameplate")}${banner("Batty")}${iconLink("Path_of_the_Ghastly", "Path of the Ghastly")}`])}
+</div>`;
+
+describe("nameplates", () => {
+    it("reads the source and image of a nameplate from each kind of table", () => {
+        const rows = parseNameplateTables(nameplateHtml);
+        expect(rows.map(r => [r.name.replace(" Nameplate", ""), r.imageUrl?.replace(`${nameplateCdn}/`, "")])).toEqual([
+            // Without an icon of their own: the banner of the highest tier.
+            ["Housewarming Hero", "Housewarming_Hero_2.png"],
+            ["Royal Relic Hunter", "Royal_Relic_Hunter_Nameplate_Sample.png"],
+            ["Vivid Blossoms", "Vivid_Blossoms_Nameplate.png"],
+            ["Bountiful Blossoms", "Bountiful_Blossoms_Nameplate.png"],
+            ["Sunny Blossoms", "Sunny_Blossoms_Nameplate.png"],
+            ["New Year Snake", "New_Year_Snake_Nameplate.png"],
+            ["Spider's Web", "Spider%27s_Web_Nameplate.png"],
+            ["Magical Manor", "Magical_Manor_2.png"],
+            ["Lilypad Leaper", "Lilypad_Leaper_Nameplate.png"],
+            ["Batty", "Batty_Nameplate.png"],
+        ]);
+    });
+
+    it("has a category per section in page order and one Obtained checkbox counter", () => {
+        const { template, imageUrls } = buildNameplateTemplate(parseNameplateTables(nameplateHtml), meta);
+        expect(templateSchema.safeParse(template).success).toBe(true);
+        expect(validateTemplate(template)).toEqual([]);
+        expect(template.categories.map(c => c.name)).toEqual([
+            "Accomplishments",
+            "Bulletin Board Bundle Rewards",
+            "Event",
+            "Home Tours Rewards",
+            "Home Tours Store",
+            "Lunar Path Rewards",
+        ]);
+        expect(template.counterDefs).toEqual([
+            { key: "obtained", label: "Obtained", kind: "manual", max: 1, order: 0 },
+        ]);
+        expect(template.items.map(i => [i.description, i.tags])).toEqual([
+            ["Accomplishment: Housewarming Hero (Tier II, Tier III)", ["Accomplishment: Housewarming Hero"]],
+            ["Accomplishment: Enfield Heir", ["Accomplishment: Enfield Heir"]],
+            ["Bundle: Midsummer Feast Bundle", ["Bundle: Midsummer Feast Bundle"]],
+            ["Quest: Midsummer's Daydream: Outro", ["Quest: Midsummer's Daydream: Outro"]],
+            ["Flower Bloom Event", ["Source: Flower Bloom Event"]],
+            ["Luna New Year: Unavailable", ["Source: Luna New Year"]],
+            ["Spooky Moon Store: 6,000 Gold", ["Source: Spooky Moon Store"]],
+            ["Home Tours: 10 reactions, 50 reactions", ["Source: Home Tours"]],
+            ["Home Tours Store: 100 Tour Tickets", ["Source: Home Tours Store"]],
+            ["Lunar Path: Path of the Ghastly", ["Lunar Path: Path of the Ghastly"]],
+        ]);
+        expect(imageUrls.size).toBe(10);
     });
 });
 
