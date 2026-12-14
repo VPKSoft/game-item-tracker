@@ -2169,6 +2169,172 @@ const buildObtainableTemplate = (rows: ObtainableRow[], meta: TemplateMeta) => {
     };
 };
 
+/** How a nameplate is obtained: a named accomplishment, bundle, quest or Lunar Path, or another source (store, event). */
+type NameplateSource = ItemSource & { kind: "Accomplishment" | "Bundle" | "Quest" | "Lunar Path" | "Source" };
+
+/** A nameplate on the Nameplates page. */
+type NameplateRow = ImageRef & {
+    name: string;
+    /** The level-3 heading of its table, e.g. "Home Tours Store". */
+    section: string;
+    sources: NameplateSource[];
+};
+
+/** The kind of a nameplate source, from the icon in its cell; the Lunar Paths have an icon each, so their section tells. */
+const nameplateSourceKind = (cell: HTMLElement, section: string): NameplateSource["kind"] => {
+    const icon = cell.querySelector("img")?.getAttribute("src") ?? "";
+    if (/Accomplishment_Icon/.test(icon)) {
+        return "Accomplishment";
+    }
+    if (/Quest_Icon/.test(icon)) {
+        return "Quest";
+    }
+    if (/Bulletin_Bundle/.test(icon)) {
+        return "Bundle";
+    }
+    return section.startsWith("Lunar Path") ? "Lunar Path" : "Source";
+};
+
+/**
+ * Parses the Nameplates page: tables whose first header is Nameplate, under level-3 headings and each after an
+ * intro sentence. The tables differ in their last column:
+ * - *How to Obtain* or *Bundle*: the source (`parseItemSources`). "Unavailable" gives the event of the intro instead,
+ *   with "Unavailable" as its cost.
+ * - *Cost*: the price; the store is the first link of the intro.
+ * - *10 Reacts*, *50 Reacts*, …: a picture per tier of Home Tours reactions.
+ * - *Image*: nothing more; the event is the first link of the intro.
+ *
+ * A nameplate with a picture per tier (*Tier II*, …) is one row that names its tiers. The image is the nameplate's own
+ * square icon; without one (no icon, the *Unknown* icon or a reaction emoji) it is the banner of the highest tier.
+ */
+const parseNameplateTables = (html: string, base = paliaWikiBase): NameplateRow[] => {
+    const rows: NameplateRow[] = [];
+    let section = "";
+    let place = "";
+    for (const element of parse(html).querySelectorAll("h3, p, table")) {
+        if (element.tagName === "H3") {
+            section = headingText(element);
+            place = "";
+            continue;
+        }
+        if (element.tagName === "P") {
+            place =
+                element
+                    .querySelectorAll("a")
+                    .map(a => cleanText(a))
+                    .find(text => text) ?? place;
+            continue;
+        }
+        const headers = headerTexts(element);
+        if (headers[0] !== "Nameplate") {
+            continue;
+        }
+        const last = headers[headers.length - 1];
+        const hasDetail = last === "Cost" || last === "How to Obtain" || last === "Bundle";
+        for (const tr of element.querySelectorAll("tr")) {
+            const cells = tr.querySelectorAll("td");
+            const name = cleanText(cells[0]);
+            if (cells.length < 2 || !name || rows.some(r => r.name === name)) {
+                continue;
+            }
+            const detail = hasDetail ? cells[cells.length - 1] : undefined;
+            const pictures = cells.slice(1, hasDetail ? -1 : undefined);
+            const tiers = headers.slice(1).filter(h => /^Tier /.test(h));
+            const reactions = headers.flatMap(h => h.match(/^(\d+) Reacts$/)?.[1] ?? []);
+
+            let sources: NameplateSource[];
+            if (reactions.length > 0) {
+                sources = [{ kind: "Source", source: "Home Tours", costs: reactions.map(r => `${r} reactions`) }];
+            } else if (!detail) {
+                sources = [{ kind: "Source", source: place, costs: [] }];
+            } else if (last === "Cost" || cleanText(detail) === "Unavailable") {
+                sources = [{ kind: "Source", source: place, costs: [cleanText(detail).replace(/\n/g, " ")] }];
+            } else {
+                const kind = nameplateSourceKind(detail, section);
+                sources = parseItemSources(detail).map(s => ({
+                    ...s,
+                    kind,
+                    costs: tiers.length > 0 && pictures.length === tiers.length ? tiers : s.costs,
+                }));
+            }
+
+            const icon = fullImageUrl(cells[0].querySelector("img")?.getAttribute("src"), base);
+            const iconName = decodeURIComponent(icon?.split("/").pop() ?? "").replace(/_/g, " ");
+            const banner = pictures
+                .flatMap(c => c.querySelectorAll("img"))
+                .pop()
+                ?.getAttribute("src");
+            rows.push({
+                name,
+                section,
+                sources,
+                imageUrl: iconName === `${name}.png` ? icon : fullImageUrl(banner, base),
+            });
+        }
+    }
+    return rows;
+};
+
+/**
+ * Builds the nameplates template: a category per section of the page, in page order; one counter, Obtained (max 1, a
+ * checkbox, no role, like the other decor that is obtained once). The description lists the sources with their costs
+ * or tiers; tag `Accomplishment: …`, `Bundle: …`, `Quest: …`, `Lunar Path: …` or `Source: …` per source.
+ */
+const buildNameplateTemplate = (rows: NameplateRow[], meta: TemplateMeta) => {
+    const template = baseTemplate(meta);
+    const categories: Category[] = [];
+    const items: TemplateItem[] = [];
+    const imageUrls = new Map<string, string>();
+    for (const row of rows) {
+        let category = categories.find(c => c.name === row.section);
+        if (!category) {
+            category = {
+                id: uniqueId(
+                    row.section,
+                    categories.map(c => c.id)
+                ),
+                name: row.section,
+                order: categories.length,
+            };
+            categories.push(category);
+        }
+        const id = uniqueId(
+            row.name,
+            items.map(i => i.id)
+        );
+        if (row.imageUrl) {
+            imageUrls.set(id, row.imageUrl);
+        }
+        items.push({
+            id,
+            categoryId: category.id,
+            name: row.name,
+            description: row.sources
+                .map(s => {
+                    const costs = s.costs.join(", ");
+                    if (s.kind === "Source") {
+                        return costs ? `${s.source}: ${costs}` : s.source;
+                    }
+                    return `${s.kind}: ${s.source}${costs ? ` (${costs})` : ""}`;
+                })
+                .join("\n"),
+            attributes: {},
+            tags: [...new Set(row.sources.map(s => `${s.kind}: ${s.source}`))],
+        });
+    }
+    return {
+        template: {
+            ...template,
+            attributeDefs: [],
+            counterDefs: [{ key: "obtained", label: "Obtained", kind: "manual", max: 1, order: 0 }] as CounterDef[],
+            categories,
+            items,
+            tags: collectTags(items),
+        },
+        imageUrls,
+    };
+};
+
 export type {
     ArtifactRow,
     BugRow,
@@ -2179,6 +2345,7 @@ export type {
     GuildStoreEntry,
     ItemSource,
     LuckyBoxReward,
+    NameplateRow,
     ObtainableRow,
     PlushieRow,
     PotatoPodRow,
@@ -2195,6 +2362,7 @@ export {
     buildFishTemplate,
     buildGuildExclusivesTemplate,
     buildMajiMarketTemplate,
+    buildNameplateTemplate,
     buildObtainableTemplate,
     buildPlushieTemplate,
     buildPotatoPodTemplate,
@@ -2219,6 +2387,7 @@ export {
     parseItemSources,
     parseLuckyBoxRewards,
     parseNamedImageTable,
+    parseNameplateTables,
     parseObtainableTable,
     parsePlushieTables,
     parsePotatoPodTable,
